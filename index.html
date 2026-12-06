@@ -1,1223 +1,344 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-
-// ============================================================================
-// 1. TYPES
-// ============================================================================
-export type ProductCategory =
-  | 'Kadalai Mittai'
-  | 'Ellu Mittai'
-  | 'Cashew Chikki'
-  | 'Badam Chikki'
-  | 'Gift Boxes';
-
-export interface Product {
-  id: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  category: ProductCategory;
-  price: number;
-  weightGrams: number;
-  stock: number;
-  rating: number;
-  reviewCount: number;
-  badge?: string;
-  images: string[];
-  ingredients: string[];
-}
-
-export interface CartItem {
-  product: Product;
-  quantity: number;
-}
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'customer' | 'admin';
-}
-
-export interface ShippingAddress {
-  fullName: string;
-  email: string;
-  phone: string;
-  street: string;
-  city: string;
-  state: string;
-  postalCode: string;
-}
-
-export type PaymentMethod = 'upi' | 'card' | 'razorpay_mock' | 'cod';
-
-export interface Order {
-  id: string;
-  userId?: string;
-  items: CartItem[];
-  shippingAddress: ShippingAddress;
-  paymentMethod: PaymentMethod;
-  subtotal: number;
-  shippingFee: number;
-  totalAmount: number;
-  status: 'confirmed' | 'paid' | 'pending';
-  paymentReference?: string;
-  createdAt: string;
-}
-
-export interface CheckoutFormErrors {
-  fullName?: string;
-  email?: string;
-  phone?: string;
-  street?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-}
-
-// ============================================================================
-// 2. MOCK DATA & REST ADAPTER
-// ============================================================================
-const CHIKKI_PRODUCTS: Product[] = [
-  {
-    id: 'chk-kadalai-250',
-    title: 'Suvaiyana Kadalai Mittai',
-    subtitle: 'Karupatti matrum varutha nilakkadalaiyil seiyappattadhu.',
-    description:
-      'Handcrafted small-batch peanut brittle made with slow-simmered palm jaggery (karupatti) and crunchy roasted country peanuts.',
-    category: 'Kadalai Mittai',
-    price: 140,
-    weightGrams: 250,
-    stock: 45,
-    rating: 4.9,
-    reviewCount: 184,
-    badge: 'Fresh Batch',
-    images: ['./images/kadalai-mittai.png', './images/hero.png'],
-    ingredients: ['Country Peanuts', 'Palm Jaggery (Karupatti)', 'Ghee'],
-  },
-  {
-    id: 'chk-ellu-250',
-    title: 'Black Sesame Ellu Mittai',
-    subtitle: 'Roasted black sesame seeds folded into pure jaggery.',
-    description:
-      'Nutty, aromatic black sesame brittle balanced with traditional jaggery for an everyday crunch.',
-    category: 'Ellu Mittai',
-    price: 165,
-    weightGrams: 250,
-    stock: 32,
-    rating: 4.8,
-    reviewCount: 112,
-    images: ['./images/category-sweets.png'],
-    ingredients: ['Black Sesame Seeds', 'Organic Jaggery', 'Cardamom'],
-  },
-  {
-    id: 'chk-cashew-250',
-    title: 'Royal Cashew Chikki',
-    subtitle: 'Whole roasted cashews glazed in golden jaggery.',
-    description:
-      'Generous whole cashews roasted to a golden snap and coated in rich jaggery.',
-    category: 'Cashew Chikki',
-    price: 320,
-    weightGrams: 250,
-    stock: 20,
-    rating: 4.9,
-    reviewCount: 146,
-    badge: 'Bestseller',
-    images: ['./images/hero.png'],
-    ingredients: ['Whole Cashews', 'Golden Jaggery', 'Cow Ghee'],
-  },
-  {
-    id: 'chk-badam-250',
-    title: 'Toasted Badam Chikki',
-    subtitle: 'Crunchy almonds caramelized with pure jaggery.',
-    description:
-      'Crisp roasted almonds paired with caramelized jaggery for a clean, satisfying bite.',
-    category: 'Badam Chikki',
-    price: 295,
-    weightGrams: 250,
-    stock: 28,
-    rating: 4.8,
-    reviewCount: 94,
-    images: ['./images/category-sweets.png'],
-    ingredients: ['Roasted Almonds', 'Jaggery', 'Ghee'],
-  },
-  {
-    id: 'chk-gift-box',
-    title: 'Festive Assorted Chikki Hamper',
-    subtitle: 'Curated tasting box of 4 signature brittles.',
-    description:
-      'Ideal for family visits and festive gifting—includes Kadalai Mittai, Ellu Mittai, Cashew Chikki, and Badam Chikki.',
-    category: 'Gift Boxes',
-    price: 590,
-    weightGrams: 1000,
-    stock: 15,
-    rating: 5.0,
-    reviewCount: 78,
-    badge: 'Gift Box',
-    images: ['./images/hero.png', './images/category-sweets.png'],
-    ingredients: ['Assorted Nuts', 'Sesame', 'Palm & Cane Jaggery'],
-  },
-];
-
-const API_BASE_URL = (import.meta as unknown as { env?: Record<string, string> }).env
-  ?.VITE_API_BASE_URL;
-
-export async function fetchProducts(): Promise<Product[]> {
-  if (!API_BASE_URL) return CHIKKI_PRODUCTS;
-  const res = await fetch(`${API_BASE_URL}/products`);
-  if (!res.ok) throw new Error('Failed to load products');
-  return res.json();
-}
-
-export async function submitOrder(order: Order): Promise<Order> {
-  if (!API_BASE_URL) return order;
-  const res = await fetch(`${API_BASE_URL}/orders`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(order),
-  });
-  if (!res.ok) throw new Error('Failed to submit order');
-  return res.json();
-}
-
-// ============================================================================
-// 3. HOOKS (localStorage & Cart)
-// ============================================================================
-function useLocalStorage<T>(key: string, initialValue: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const raw = window.localStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as T) : initialValue;
-    } catch {
-      return initialValue;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Namma Ouuru Vibe — Traditional South Indian Chikki & Sweets</title>
+  <!-- Razorpay Checkout Script -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    :root {
+      --primary: #4a2511;
+      --accent: #c97b36;
+      --bg: #fdf8f3;
+      --card: #ffffff;
+      --text: #2b1810;
+      --muted: #6e584f;
+      --border: #e6d8cc;
     }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Ignore storage errors
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+    header {
+      background: var(--primary); color: #fff; padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100;
     }
-  }, [key, value]);
+    header h1 { font-size: 1.4rem; letter-spacing: 0.5px; }
+    .cart-btn {
+      background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
+      border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    .hero {
+      text-align: center; padding: 3.5rem 1.5rem;
+      background: linear-gradient(rgba(74, 37, 17, 0.82), rgba(74, 37, 17, 0.82)), url('./images/hero.png') center/cover;
+      color: #fff;
+    }
+    .hero h2 { font-size: 2.2rem; margin-bottom: 0.75rem; }
+    .hero p { max-width: 600px; margin: 0 auto; color: #f3e6dc; }
+    .container { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.5rem; }
+    .section-title { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.25rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
+    .card-body { padding: 1.2rem; flex: 1; display: flex; flex-direction: column; }
+    .badge {
+      display: inline-block; background: #f3e4d7; color: var(--primary);
+      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem;
+      border-radius: 99px; width: fit-content; margin-bottom: 0.5rem;
+    }
+    .card h3 { font-size: 1.15rem; margin-bottom: 0.25rem; }
+    .subtitle { font-size: 0.85rem; color: var(--accent); font-weight: 600; margin-bottom: 0.5rem; }
+    .desc { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; flex: 1; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+    .price { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .qty-controls { display: flex; align-items: center; gap: 0.5rem; }
+    .qty-input { width: 55px; padding: 0.35rem; border: 1px solid var(--border); border-radius: 6px; text-align: center; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; padding: 0.5rem 0.9rem;
+      border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .add-btn:hover { background: #361a0c; }
+    .checkout-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 2rem; margin-top: 3rem; max-width: 650px; margin-left: auto; margin-right: auto;
+    }
+    .cart-summary {
+      background: var(--bg); padding: 1rem; border-radius: 8px;
+      margin-bottom: 1.5rem; border: 1px solid var(--border);
+    }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.4rem 0; border-bottom: 1px dashed var(--border); font-size: 0.95rem;
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .remove-btn {
+      background: none; border: none; color: #b91c1c; cursor: pointer;
+      font-size: 0.85rem; margin-left: 0.75rem;
+    }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 0.35rem; font-size: 0.9rem; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 0.65rem; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.95rem;
+    }
+    .pay-btn {
+      width: 100%; background: var(--accent); color: #fff; border: none;
+      padding: 0.9rem; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    }
+    .pay-btn:hover { background: #b26827; }
+    footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; margin-top: 3rem; }
+  </style>
+</head>
+<body>
 
-  return [value, setValue] as const;
-}
+  <header>
+    <h1>Namma Ouuru Vibe</h1>
+    <button class="cart-btn" onclick="document.getElementById('checkout-section').scrollIntoView({behavior: 'smooth'})">
+      Cart (<span id="cart-count">0</span>) • ₹<span id="header-total">0</span>
+    </button>
+  </header>
 
-export function useCart() {
-  const [items, setItems] = useLocalStorage<CartItem[]>('namma_ouuru_vibe_cart_v1', []);
+  <section class="hero">
+    <h2>Authentic Handcrafted Chikki &amp; Traditional Sweets</h2>
+    <p>Small-batch peanut, sesame, cashew, and almond brittles slow-simmered with pure palm jaggery (karupatti) and cow ghee.</p>
+  </section>
 
-  const addToCart = useCallback(
-    (product: Product, qty = 1) => {
-      if (qty <= 0 || product.stock <= 0) return;
-      setItems((prev) => {
-        const idx = prev.findIndex((i) => i.product.id === product.id);
-        if (idx > -1) {
-          const next = [...prev];
-          next[idx] = {
-            ...next[idx],
-            quantity: Math.min(next[idx].quantity + qty, product.stock),
-          };
-          return next;
-        }
-        return [...prev, { product, quantity: Math.min(qty, product.stock) }];
-      });
-    },
-    [setItems]
-  );
+  <main class="container">
+    <h2 class="section-title">Our Signature Collection</h2>
+    <div class="grid" id="product-grid"></div>
 
-  const updateQuantity = useCallback(
-    (productId: string, quantity: number) => {
-      if (quantity <= 0) {
-        setItems((prev) => prev.filter((item) => item.product.id !== productId));
+    <section class="checkout-box" id="checkout-section">
+      <h2 class="section-title">Your Cart &amp; Checkout</h2>
+      <div class="cart-summary" id="cart-items">
+        <p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>
+      </div>
+      <p style="font-weight: 700; font-size: 1.15rem; margin-bottom: 1.25rem; text-align: right;">
+        Total Payable: ₹<span id="checkout-total">0</span>
+      </p>
+
+      <form id="lead-form">
+        <div class="form-group">
+          <label for="name">Full Name *</label>
+          <input type="text" id="name" name="name" required placeholder="Enter your full name" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address *</label>
+          <input type="email" id="email" name="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone Number *</label>
+          <input type="tel" id="phone" name="phone" required placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group">
+          <label for="address">Delivery Address *</label>
+          <textarea id="address" name="address" rows="2" required placeholder="Street, City, State, PIN Code"></textarea>
+        </div>
+        <button type="submit" class="pay-btn">Pay Now with Razorpay</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Namma Ouuru Vibe. All rights reserved.
+  </footer>
+
+  <script type="module">
+    import { supabase } from './client.js';
+
+    // Replace with your Razorpay Public Key ID (rzp_test_... or rzp_live_...)
+    const RAZORPAY_KEY_ID = 'YOUR_RAZORPAY_KEY_ID';
+
+    const CHIKKI_PRODUCTS = [
+      {
+        id: 'chk-kadalai-250',
+        title: 'Suvaiyana Kadalai Mittai',
+        subtitle: 'Karupatti matrum varutha nilakkadalaiyil seiyappattadhu.',
+        description: 'Handcrafted small-batch peanut brittle made with slow-simmered palm jaggery (karupatti) and crunchy roasted country peanuts (250g).',
+        price: 140,
+        badge: 'Fresh Batch',
+        image: './images/kadalai-mittai.png'
+      },
+      {
+        id: 'chk-ellu-250',
+        title: 'Black Sesame Ellu Mittai',
+        subtitle: 'Roasted black sesame seeds folded into pure jaggery.',
+        description: 'Nutty, aromatic black sesame brittle balanced with traditional jaggery for an everyday crunch (250g).',
+        price: 165,
+        badge: 'Traditional',
+        image: './images/category-sweets.png'
+      },
+      {
+        id: 'chk-cashew-250',
+        title: 'Royal Cashew Chikki',
+        subtitle: 'Whole roasted cashews glazed in golden jaggery.',
+        description: 'Generous whole cashews roasted to a golden snap and coated in rich jaggery (250g).',
+        price: 320,
+        badge: 'Bestseller',
+        image: './images/hero.png'
+      },
+      {
+        id: 'chk-badam-250',
+        title: 'Toasted Badam Chikki',
+        subtitle: 'Crunchy almonds caramelized with pure jaggery.',
+        description: 'Crisp roasted almonds paired with caramelized jaggery for a clean, satisfying bite (250g).',
+        price: 295,
+        badge: 'Rich & Crunchy',
+        image: './images/category-sweets.png'
+      },
+      {
+        id: 'chk-gift-box',
+        title: 'Festive Assorted Chikki Hamper',
+        subtitle: 'Curated tasting box of 4 signature brittles.',
+        description: 'Ideal for family visits and festive gifting—includes Kadalai, Ellu, Cashew, and Badam Chikki (1kg).',
+        price: 590,
+        badge: 'Gift Box',
+        image: './images/hero.png'
+      }
+    ];
+
+    let cart = [];
+
+    const grid = document.getElementById('product-grid');
+    CHIKKI_PRODUCTS.forEach((product) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${product.image}" alt="${product.title}" />
+        <div class="card-body">
+          <span class="badge">${product.badge}</span>
+          <h3>${product.title}</h3>
+          <div class="subtitle">${product.subtitle}</div>
+          <p class="desc">${product.description}</p>
+          <div class="price-row">
+            <span class="price">₹${product.price}</span>
+            <div class="qty-controls">
+              <input type="number" id="qty-${product.id}" class="qty-input" min="1" max="50" value="1" />
+              <button type="button" class="add-btn" data-id="${product.id}">Add</button>
+            </div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('add-btn')) return;
+      const id = e.target.dataset.id;
+      const product = CHIKKI_PRODUCTS.find((p) => p.id === id);
+      const qtyInput = document.getElementById(`qty-${id}`);
+      const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+
+      const existing = cart.find((item) => item.id === id);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cart.push({ ...product, qty });
+      }
+      qtyInput.value = '1';
+      renderCart();
+    });
+
+    function renderCart() {
+      const cartContainer = document.getElementById('cart-items');
+      const countEl = document.getElementById('cart-count');
+      const headerTotalEl = document.getElementById('header-total');
+      const checkoutTotalEl = document.getElementById('checkout-total');
+
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      countEl.textContent = totalQty;
+      headerTotalEl.textContent = totalAmount;
+      checkoutTotalEl.textContent = totalAmount;
+
+      if (cart.length === 0) {
+        cartContainer.innerHTML = '<p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>';
         return;
       }
-      setItems((prev) =>
-        prev.map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: Math.min(quantity, item.product.stock) }
-            : item
+
+      cartContainer.innerHTML = cart
+        .map(
+          (item, index) => `
+          <div class="cart-item">
+            <span><strong>${item.title}</strong> × ${item.qty}</span>
+            <span>
+              ₹${item.price * item.qty}
+              <button type="button" class="remove-btn" data-index="${index}">Remove</button>
+            </span>
+          </div>
+        `
         )
-      );
-    },
-    [setItems]
-  );
-
-  const removeItem = useCallback(
-    (productId: string) => {
-      setItems((prev) => prev.filter((item) => item.product.id !== productId));
-    },
-    [setItems]
-  );
-
-  const clearCart = useCallback(() => setItems([]), [setItems]);
-
-  const totalItems = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
-    [items]
-  );
-
-  const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.product.price * item.quantity, 0),
-    [items]
-  );
-
-  return {
-    items,
-    addToCart,
-    updateQuantity,
-    removeItem,
-    clearCart,
-    totalItems,
-    subtotal,
-  };
-}
-
-// ============================================================================
-// 4. AUTH CONTEXT & COMPONENT
-// ============================================================================
-interface AuthContextValue {
-  user: User | null;
-  login: (email: string, name?: string) => void;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useLocalStorage<User | null>('namma_ouuru_vibe_user_v1', null);
-
-  const login = (email: string, name?: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const role: User['role'] =
-      cleanEmail === 'nammaouuruvibe@gmail.com' ? 'admin' : 'customer';
-
-    setUser({
-      id: `usr_${btoa(cleanEmail).slice(0, 10)}`,
-      email: cleanEmail,
-      name: name?.trim() || cleanEmail.split('@')[0],
-      role,
-    });
-  };
-
-  const logout = () => setUser(null);
-
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
-  return ctx;
-}
-
-export const AuthPanel: React.FC = () => {
-  const { user, login, logout } = useAuth();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-
-  if (user) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-        <span>
-          <strong>{user.name}</strong> ({user.email})
-        </span>
-        <button
-          type="button"
-          onClick={logout}
-          style={{
-            padding: '6px 12px',
-            borderRadius: 8,
-            border: '1px solid #5b2c1e',
-            background: '#fff',
-            color: '#5b2c1e',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Sign Out
-        </button>
-      </div>
-    );
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter a valid email address.');
-      return;
+        .join('');
     }
-    if (password.length < 4) {
-      setError('Enter at least 4 characters for demo auth.');
-      return;
-    }
-    setError('');
-    login(email, mode === 'signup' ? name : undefined);
-    setPassword('');
-  };
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      aria-label="Account login or signup"
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 8,
-        background: '#fff5e6',
-        border: '1px solid #d7c2bc',
-        borderRadius: 10,
-        padding: '8px 10px',
-      }}
-    >
-      <div style={{ display: 'flex', gap: 4 }}>
-        <button
-          type="button"
-          onClick={() => setMode('login')}
-          style={{
-            padding: '5px 10px',
-            borderRadius: 6,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            background: mode === 'login' ? '#5b2c1e' : 'transparent',
-            color: mode === 'login' ? '#fff' : '#321b16',
-            border: 'none',
-          }}
-        >
-          Login
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('signup')}
-          style={{
-            padding: '5px 10px',
-            borderRadius: 6,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            background: mode === 'signup' ? '#5b2c1e' : 'transparent',
-            color: mode === 'signup' ? '#fff' : '#321b16',
-            border: 'none',
-          }}
-        >
-          Sign Up
-        </button>
-      </div>
-
-      {mode === 'signup' && (
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name"
-          aria-label="Name"
-          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #d7c2bc', fontSize: 13 }}
-        />
-      )}
-
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
-        aria-label="Email"
-        required
-        style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #d7c2bc', fontSize: 13 }}
-      />
-
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password"
-        aria-label="Password"
-        required
-        style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #d7c2bc', fontSize: 13, width: 110 }}
-      />
-
-      <button
-        type="submit"
-        style={{
-          padding: '6px 12px',
-          borderRadius: 6,
-          background: '#5b2c1e',
-          color: '#fff',
-          fontSize: 12,
-          fontWeight: 600,
-          border: 'none',
-          cursor: 'pointer',
-        }}
-      >
-        {mode === 'login' ? 'Log In' : 'Sign Up'}
-      </button>
-
-      {error && <span style={{ color: '#b3261e', fontSize: 12, width: '100%' }}>{error}</span>}
-    </form>
-  );
-};
-
-// ============================================================================
-// 5. CATALOG, PRODUCT CARD & PRODUCT DETAIL
-// ============================================================================
-const CATEGORIES: Array<'All' | ProductCategory> = [
-  'All',
-  'Kadalai Mittai',
-  'Ellu Mittai',
-  'Cashew Chikki',
-  'Badam Chikki',
-  'Gift Boxes',
-];
-
-const ProductCard: React.FC<{
-  product: Product;
-  onInspect: (product: Product) => void;
-  onAddToCart: (product: Product, qty?: number) => void;
-}> = ({ product, onInspect, onAddToCart }) => (
-  <article
-    style={{
-      background: '#fff',
-      border: '1px solid #d7c2bc',
-      borderRadius: 12,
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-    }}
-  >
-    <div>
-      <button
-        type="button"
-        onClick={() => onInspect(product)}
-        aria-label={`Inspect ${product.title}`}
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: 180,
-          padding: 0,
-          border: 'none',
-          background: '#f9efe1',
-          cursor: 'pointer',
-          display: 'block',
-        }}
-      >
-        <img
-  src="./images/kadalai-mittai.png"
-  alt="Suvaiyana Kadalai Mittai"
-  style="width: 100%; height: 100%; object-fit: cover;"
-/>
-        {product.badge && (
-          <span
-            style={{
-              position: 'absolute',
-              top: 10,
-              left: 10,
-              background: '#f4c66a',
-              color: '#321b16',
-              fontSize: 11,
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: 999,
-            }}
-          >
-            {product.badge}
-          </span>
-        )}
-      </button>
-
-      <div style={{ padding: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#52433f' }}>
-          <span>{product.category}</span>
-          <span>★ {product.rating.toFixed(1)} ({product.reviewCount})</span>
-        </div>
-        <h3 style={{ margin: '6px 0 4px', fontSize: 16, fontWeight: 600 }}>
-          <button
-            type="button"
-            onClick={() => onInspect(product)}
-            style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}
-          >
-            {product.title}
-          </button>
-        </h3>
-        <p style={{ margin: 0, fontSize: 12, color: '#52433f' }}>{product.subtitle}</p>
-      </div>
-    </div>
-
-    <div style={{ padding: '0 14px 14px' }}>
-      <div
-        style={{
-          borderTop: '1px solid #d7c2bc',
-          paddingTop: 10,
-          marginBottom: 10,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <strong style={{ fontSize: 18, color: '#5b2c1e' }}>₹{product.price}</strong>
-        <span style={{ fontSize: 12, background: '#f9efe1', padding: '3px 8px', borderRadius: 6 }}>
-          {product.weightGrams}g
-        </span>
-      </div>
-      <button
-        type="button"
-        disabled={product.stock <= 0}
-        onClick={() => onAddToCart(product, 1)}
-        style={{
-          width: '100%',
-          padding: '10px 14px',
-          borderRadius: 8,
-          background: '#5b2c1e',
-          color: '#fff',
-          fontWeight: 600,
-          fontSize: 13,
-          border: 'none',
-          cursor: 'pointer',
-        }}
-      >
-        {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
-      </button>
-    </div>
-  </article>
-);
-
-export const CatalogSection: React.FC<{
-  products: Product[];
-  onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product, qty?: number) => void;
-}> = ({ products, onSelectProduct, onAddToCart }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
-  const [maxPrice, setMaxPrice] = useState<number>(600);
-
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return products.filter((item) => {
-      const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-      const matchesPrice = item.price <= maxPrice;
-      const matchesSearch =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-      return matchesCategory && matchesPrice && matchesSearch;
+    document.getElementById('cart-items').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('remove-btn')) return;
+      const idx = parseInt(e.target.dataset.index, 10);
+      cart.splice(idx, 1);
+      renderCart();
     });
-  }, [products, searchQuery, selectedCategory, maxPrice]);
 
-  return (
-    <section aria-labelledby="catalog-title">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-        <h2 id="catalog-title" style={{ margin: 0, fontSize: 24, color: '#5b2c1e' }}>
-          Shop Chikki &amp; Mittai
-        </h2>
-        <span style={{ fontSize: 13, color: '#52433f' }}>
-          Showing {filteredProducts.length} of {products.length} items
-        </span>
-      </div>
+    const form = document.getElementById('lead-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
 
-      <div
-        role="search"
-        aria-label="Search and filter products"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: 12,
-          background: '#fff',
-          border: '1px solid #d7c2bc',
-          borderRadius: 12,
-          padding: 14,
-          marginBottom: 18,
-        }}
-      >
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
-          Search
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Kadalai, cashew, ellu..."
-            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7c2bc', background: '#fff5e6', fontWeight: 400 }}
-          />
-        </label>
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      if (totalAmount <= 0) {
+        alert('Please add at least one product to your cart before paying.');
+        return;
+      }
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
-          Category
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value as 'All' | ProductCategory)}
-            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d7c2bc', background: '#fff5e6', fontWeight: 400 }}
-          >
-            {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </label>
+      const customer_name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const address = document.getElementById('address').value.trim();
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
-          Max Price: ₹{maxPrice}
-          <input
-            type="range"
-            min={100}
-            max={600}
-            step={10}
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(Number(e.target.value))}
-          />
-        </label>
-      </div>
-
-      {filteredProducts.length === 0 ? (
-        <div style={{ background: '#fff', border: '1px solid #d7c2bc', borderRadius: 12, padding: 28, textAlign: 'center' }}>
-          <p style={{ marginTop: 0 }}>No treats match those filters.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedCategory('All');
-              setMaxPrice(600);
-            }}
-            style={{ padding: '8px 14px', borderRadius: 8, background: '#5b2c1e', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onInspect={onSelectProduct}
-              onAddToCart={onAddToCart}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-};
-
-export const ProductDetailModal: React.FC<{
-  product: Product | null;
-  onClose: () => void;
-  onAddToCart: (product: Product, qty: number) => void;
-}> = ({ product, onClose, onAddToCart }) => {
-  const [imgIdx, setImgIdx] = useState(0);
-  const [qty, setQty] = useState(1);
-
-  useEffect(() => {
-    setImgIdx(0);
-    setQty(1);
-  }, [product]);
-
-  if (!product) return null;
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="detail-modal-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(50, 27, 22, 0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 50,
-      }}
-    >
-      <div
-        style={{
-          background: '#fff',
-          borderRadius: 14,
-          maxWidth: 680,
-          width: '100%',
-          padding: 20,
-          border: '1px solid #d7c2bc',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: 20,
-          position: 'relative',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close product details"
-          style={{
-            position: 'absolute',
-            top: 12,
-            right: 12,
-            width: 32,
-            height: 32,
-            borderRadius: 999,
-            background: '#f9efe1',
-            border: '1px solid #d7c2bc',
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          ✕
-        </button>
-
-        <div>
-          <img
-            src={product.images[imgIdx] || product.images[0]}
-            alt={product.title}
-            style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 10, background: '#f9efe1' }}
-          />
-          {product.images.length > 1 && (
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              {product.images.map((src, i) => (
-                <button
-                  key={src}
-                  type="button"
-                  onClick={() => setImgIdx(i)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    fontSize: 12,
-                    border: i === imgIdx ? '2px solid #5b2c1e' : '1px solid #d7c2bc',
-                    background: '#fff5e6',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Photo {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={{ fontSize: 12, color: '#52433f' }}>
-            {product.category} • {product.weightGrams}g • {product.stock} in stock
-          </span>
-          <h2 id="detail-modal-title" style={{ margin: 0, fontSize: 22, color: '#5b2c1e' }}>
-            {product.title}
-          </h2>
-          <strong style={{ fontSize: 20 }}>₹{product.price}</strong>
-          <p style={{ margin: 0, fontSize: 13, color: '#52433f' }}>{product.description}</p>
-          <p style={{ margin: 0, fontSize: 12 }}>
-            <strong>Ingredients:</strong> {product.ingredients.join(', ')}
-          </p>
-
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 'auto', paddingTop: 8 }}>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Qty{' '}
-              <input
-                type="number"
-                min={1}
-                max={Math.max(1, product.stock)}
-                value={qty}
-                onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
-                style={{ width: 64, padding: '8px', borderRadius: 8, border: '1px solid #d7c2bc' }}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                onAddToCart(product, qty);
-                onClose();
-              }}
-              style={{
-                flex: 1,
-                padding: '10px 14px',
-                borderRadius: 8,
-                background: '#5b2c1e',
-                color: '#fff',
-                fontWeight: 600,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Add to Cart — ₹{product.price * qty}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ============================================================================
-// 6. CART & CHECKOUT (WITH VALIDATION)
-// ============================================================================
-export const CartSidebar: React.FC<{
-  items: CartItem[];
-  subtotal: number;
-  onUpdateQty: (productId: string, qty: number) => void;
-  onRemove: (productId: string) => void;
-  onProceedToCheckout: () => void;
-}> = ({ items, subtotal, onUpdateQty, onRemove, onProceedToCheckout }) => {
-  const shippingFee = subtotal === 0 || subtotal >= 499 ? 0 : 49;
-  const total = subtotal + shippingFee;
-
-  return (
-    <aside
-      aria-labelledby="cart-sidebar-title"
-      style={{
-        background: '#fff',
-        border: '1px solid #d7c2bc',
-        borderRadius: 12,
-        padding: 18,
-        alignSelf: 'start',
-      }}
-    >
-      <h2 id="cart-sidebar-title" style={{ margin: '0 0 12px', fontSize: 20, color: '#5b2c1e' }}>
-        Your Cart
-      </h2>
-
-      {items.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: '#52433f' }}>
-          Your cart is empty. Add a chikki pack to begin.
-        </p>
-      ) : (
-        <>
-          <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {items.map(({ product, quantity }) => (
-              <li
-                key={product.id}
-                style={{
-                  borderBottom: '1px solid #f0e4dc',
-                  paddingBottom: 10,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>{product.title}</div>
-                  <div style={{ fontSize: 12, color: '#52433f' }}>
-                    ₹{product.price * quantity} ({quantity} × ₹{product.price})
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    aria-label={`Decrease ${product.title}`}
-                    onClick={() => onUpdateQty(product.id, quantity - 1)}
-                    style={{ width: 26, height: 26, borderRadius: 6, border: '1px solid #d7c2bc', background: '#f9efe1', cursor: 'pointer' }}
-                  >
-                    −
-                  </button>
-                  <span style={{ minWidth: 18, textAlign: 'center', fontSize: 13 }}>{quantity}</span>
-                  <button
-                    type="button"
-                    aria-label={`Increase ${product.title}`}
-                    onClick={() => onUpdateQty(product.id, quantity + 1)}
-                    style={{ width: 26, height: 26, borderRadius: 6, border: '1px solid #d7c2bc', background: '#f9efe1', cursor: 'pointer' }}
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${product.title}`}
-                    onClick={() => onRemove(product.id)}
-                    style={{ marginLeft: 4, fontSize: 11, color: '#b3261e', background: 'none', border: 'none', cursor: 'pointer' }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Subtotal</span>
-              <strong>₹{subtotal}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Delivery</span>
-              <span>{shippingFee === 0 ? 'Free' : `₹${shippingFee}`}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #d7c2bc', paddingTop: 8, fontSize: 16 }}>
-              <strong>Total</strong>
-              <strong style={{ color: '#5b2c1e' }}>₹{total}</strong>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onProceedToCheckout}
-            style={{
-              width: '100%',
-              padding: '11px 14px',
-              borderRadius: 8,
-              background: '#5b2c1e',
-              color: '#fff',
-              fontWeight: 600,
-              border: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            Proceed to Checkout
-          </button>
-        </>
-      )}
-    </aside>
-  );
-};
-
-function validateShipping(addr: ShippingAddress): CheckoutFormErrors {
-  const errors: CheckoutFormErrors = {};
-  if (!addr.fullName.trim() || addr.fullName.trim().length < 2) {
-    errors.fullName = 'Full name is required.';
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr.email.trim())) {
-    errors.email = 'Valid email is required.';
-  }
-  if (!/^\d{10}$/.test(addr.phone.replace(/\D/g, ''))) {
-    errors.phone = 'Enter a valid 10-digit phone number.';
-  }
-  if (!addr.street.trim() || addr.street.trim().length < 5) {
-    errors.street = 'Street address is required.';
-  }
-  if (!addr.city.trim()) {
-    errors.city = 'City is required.';
-  }
-  if (!addr.state.trim()) {
-    errors.state = 'State is required.';
-  }
-  if (!/^\d{6}$/.test(addr.postalCode.trim())) {
-    errors.postalCode = 'Enter a valid 6-digit PIN code.';
-  }
-  return errors;
-}
-
-export const CheckoutView: React.FC<{
-  items: CartItem[];
-  subtotal: number;
-  userId?: string;
-  onPlaceOrder: (order: Order) => Promise<void>;
-  onCancel: () => void;
-}> = ({ items, subtotal, userId, onPlaceOrder, onCancel }) => {
-  const [address, setAddress] = useState<ShippingAddress>({
-    fullName: '',
-    email: '',
-    phone: '',
-    street: '',
-    city: 'Coimbatore',
-    state: 'Tamil Nadu',
-    postalCode: '',
-  });
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
-  const [errors, setErrors] = useState<CheckoutFormErrors>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
-
-  const shippingFee = subtotal === 0 || subtotal >= 499 ? 0 : 49;
-  const totalAmount = subtotal + shippingFee;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const validation = validateShipping(address);
-    setErrors(validation);
-    if (Object.keys(validation).length > 0 || items.length === 0) return;
-
-    setSubmitting(true);
-    setSubmitError('');
-    try {
-      const order: Order = {
-        id: `ORD-${Date.now()}`,
-        userId,
-        items,
-        shippingAddress: {
-          ...address,
-          phone: address.phone.replace(/\D/g, ''),
+      const options = {
+        key: RAZORPAY_KEY_ID,
+        amount: totalAmount * 100, // paise
+        currency: 'INR',
+        name: 'Namma Ouuru Vibe',
+        description: 'Traditional Sweets Order',
+        prefill: {
+          name: customer_name,
+          email: email,
+          contact: phone
         },
-        paymentMethod,
-        subtotal,
-        shippingFee,
-        totalAmount,
-        status: paymentMethod === 'cod' ? 'pending' : 'paid',
-        paymentReference: paymentMethod === 'cod' ? undefined : `PAY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-        createdAt: new Date().toISOString(),
+        handler: async function (response) {
+          const { error } = await supabase.from('orders').insert([
+            {
+              customer_name,
+              email,
+              phone,
+              total_amount: totalAmount,
+              status: 'paid',
+              payment_id: response.razorpay_payment_id,
+              payment_status: 'paid'
+            }
+          ]);
+
+          if (error) {
+            alert('Payment succeeded, but saving order failed: ' + error.message);
+            return;
+          }
+
+          cart = [];
+          renderCart();
+          form.reset();
+          alert('Payment successful! Order saved to Namma Ouuru Vibe.');
+        },
+        theme: {
+          color: '#4a2511'
+        }
       };
 
-      await onPlaceOrder(order);
-      setCompletedOrder(order);
-    } catch {
-      setSubmitError('Could not place order. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (completedOrder) {
-    return (
-      <section style={{ background: '#fff', border: '1px solid #d7c2bc', borderRadius: 12, padding: 20 }}>
-        <h2 style={{ marginTop: 0, color: '#5b2c1e' }}>Order Confirmed — Namma Ouuru Vibe</h2>
-        <p style={{ fontSize: 14 }}>
-          Order ID: <strong>{completedOrder.id}</strong> • Total: <strong>₹{completedOrder.totalAmount}</strong>
-        </p>
-        <button
-          type="button"
-          onClick={onCancel}
-          style={{
-            padding: '9px 14px',
-            borderRadius: 8,
-            background: '#5b2c1e',
-            color: '#fff',
-            border: 'none',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Back to Store
-        </button>
-      </section>
-    );
-  }
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      style={{
-        background: '#fff',
-        border: '1px solid #d7c2bc',
-        borderRadius: 12,
-        padding: 20,
-        display: 'grid',
-        gap: 12,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0, fontSize: 22, color: '#5b2c1e' }}>Checkout</h2>
-        <button
-          type="button"
-          onClick={onCancel}
-          style={{ background: 'none', border: '1px solid #d7c2bc', borderRadius: 8, padding: '6px 10px', cursor: 'pointer' }}
-        >
-          Cancel
-        </button>
-      </div>
-
-      <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-        Full Name
-        <input
-          type="text"
-          value={address.fullName}
-          onChange={(e) => setAddress({ ...address, fullName: e.target.value })}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-        />
-        {errors.fullName && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.fullName}</span>}
-      </label>
-
-      <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-        Email
-        <input
-          type="email"
-          value={address.email}
-          onChange={(e) => setAddress({ ...address, email: e.target.value })}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-        />
-        {errors.email && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.email}</span>}
-      </label>
-
-      <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-        Phone (10 digits)
-        <input
-          type="tel"
-          value={address.phone}
-          onChange={(e) => setAddress({ ...address, phone: e.target.value })}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-        />
-        {errors.phone && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.phone}</span>}
-      </label>
-
-      <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-        Street Address
-        <input
-          type="text"
-          value={address.street}
-          onChange={(e) => setAddress({ ...address, street: e.target.value })}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-        />
-        {errors.street && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.street}</span>}
-      </label>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-        <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-          City
-          <input
-            type="text"
-            value={address.city}
-            onChange={(e) => setAddress({ ...address, city: e.target.value })}
-            style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-          />
-          {errors.city && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.city}</span>}
-        </label>
-
-        <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-          State
-          <input
-            type="text"
-            value={address.state}
-            onChange={(e) => setAddress({ ...address, state: e.target.value })}
-            style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-          />
-          {errors.state && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.state}</span>}
-        </label>
-
-        <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-          PIN Code
-          <input
-            type="text"
-            value={address.postalCode}
-            onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
-            style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-          />
-          {errors.postalCode && <span style={{ color: '#b3261e', fontSize: 12 }}>{errors.postalCode}</span>}
-        </label>
-      </div>
-
-      <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-        Payment Method
-        <select
-          value={paymentMethod}
-          onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #d7c2bc' }}
-        >
-          <option value="upi">UPI</option>
-          <option value="card">Debit / Credit Card</option>
-          <option value="razorpay_mock">Razorpay (Demo)</option>
-          <option value="cod">Cash on Delivery</option>
-        </select>
-      </label>
-
-      {submitError && <div style={{ color: '#b3261e', fontSize: 13 }}>{submitError}</div>}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        style={{
-          padding: '11px 14px',
-          borderRadius: 8,
-          background: '#5b2c1e',
-          color: '#fff',
-          fontWeight: 600,
-          border: 'none',
-          cursor: 'pointer',
-        }}
-      >
-        {submitting ? 'Placing Order...' : `Place Order — ₹${totalAmount}`}
-      </button>
-    </form>
-  );
-};
+      const rzp = new Razorpay(options);
+      rzp.open();
+    });
+  </script>
+</body>
+</html>
