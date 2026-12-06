@@ -107,9 +107,9 @@
     </button>
   </header>
 
-  <section class="hero">
-    <h2>Authentic Handcrafted Chikki &amp; Traditional Sweets</h2>
-    <p>Small-batch peanut, sesame, cashew, and almond brittles slow-simmered with pure palm jaggery (karupatti) and cow ghee.</p>
+  <section class="hero" id="hero">
+    <h2 id="hero-title">Authentic Handcrafted Chikki &amp; Traditional Sweets</h2>
+    <p id="hero-subtitle">Small-batch peanut, sesame, cashew, and almond brittles slow-simmered with pure palm jaggery (karupatti) and cow ghee.</p>
   </section>
 
   <main class="container">
@@ -208,6 +208,22 @@
           </div>
         `;
       }).join('');
+    }
+
+    // Banner text + image are managed from the admin panel (table: site_settings, row id = 1).
+    // If the table/row is missing, the default banner above stays as it is.
+    async function loadHero() {
+      try {
+        const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
+        if (error || !data) return;
+        if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
+        if (data.hero_subtitle) document.getElementById('hero-subtitle').textContent = data.hero_subtitle;
+        if (data.hero_image_url) {
+          const url = String(data.hero_image_url).replace(/["'()\\\s]/g, encodeURIComponent);
+          const hero = document.getElementById('hero');
+          hero.style.background = 'linear-gradient(rgba(40,18,8,.62), rgba(40,18,8,.62)), url("' + url + '") center/cover no-repeat';
+        }
+      } catch (_) { /* keep default banner */ }
     }
 
     async function loadProducts() {
@@ -371,6 +387,7 @@
       rzp.open();
     });
 
+    loadHero();
     loadProducts();
   </script>
 </body>
