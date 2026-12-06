@@ -30,7 +30,7 @@
     }
     .hero {
       text-align: center; padding: 3.5rem 1.5rem;
-      background: linear-gradient(rgba(74, 37, 17, 0.82), rgba(74, 37, 17, 0.82)), url('./images/hero.png') center/cover;
+      background: linear-gradient(135deg, #4a2511, #6b3a1f);
       color: #fff;
     }
     .hero h2 { font-size: 2.2rem; margin-bottom: 0.75rem; }
@@ -44,6 +44,11 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.04);
     }
     .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
+    .img-ph { height: 200px; display: grid; place-items: center; background: linear-gradient(135deg, #f1d9ae, #d9a966); color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+    .stock-note { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .stock-note.low { color: #b45309; font-weight: 600; }
+    .add-btn:disabled { background: #b9a79b; cursor: not-allowed; }
+    .grid-msg { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 2rem 0; }
     .card-body { padding: 1.2rem; flex: 1; display: flex; flex-direction: column; }
     .badge {
       display: inline-block; background: #f3e4d7; color: var(--primary);
@@ -155,91 +160,95 @@
     // Leave as null for live orders (charges the cart total).
     const TEST_AMOUNT_RUPEES = null;
 
-    const CHIKKI_PRODUCTS = [
-      {
-        id: 'chk-kadalai-250',
-        title: 'Suvaiyana Kadalai Mittai',
-        subtitle: 'Karupatti matrum varutha nilakkadalaiyil seiyappattadhu.',
-        description: 'Handcrafted small-batch peanut brittle made with slow-simmered palm jaggery (karupatti) and crunchy roasted country peanuts (250g).',
-        price: 140,
-        badge: 'Fresh Batch',
-        image: './images/kadalai-mittai.png'
-      },
-      {
-        id: 'chk-ellu-250',
-        title: 'Black Sesame Ellu Mittai',
-        subtitle: 'Roasted black sesame seeds folded into pure jaggery.',
-        description: 'Nutty, aromatic black sesame brittle balanced with traditional jaggery for an everyday crunch (250g).',
-        price: 165,
-        badge: 'Traditional',
-        image: './images/category-sweets.png'
-      },
-      {
-        id: 'chk-cashew-250',
-        title: 'Royal Cashew Chikki',
-        subtitle: 'Whole roasted cashews glazed in golden jaggery.',
-        description: 'Generous whole cashews roasted to a golden snap and coated in rich jaggery (250g).',
-        price: 320,
-        badge: 'Bestseller',
-        image: './images/hero.png'
-      },
-      {
-        id: 'chk-badam-250',
-        title: 'Toasted Badam Chikki',
-        subtitle: 'Crunchy almonds caramelized with pure jaggery.',
-        description: 'Crisp roasted almonds paired with caramelized jaggery for a clean, satisfying bite (250g).',
-        price: 295,
-        badge: 'Rich & Crunchy',
-        image: './images/category-sweets.png'
-      },
-      {
-        id: 'chk-gift-box',
-        title: 'Festive Assorted Chikki Hamper',
-        subtitle: 'Curated tasting box of 4 signature brittles.',
-        description: 'Ideal for family visits and festive gifting—includes Kadalai, Ellu, Cashew, and Badam Chikki (1kg).',
-        price: 590,
-        badge: 'Gift Box',
-        image: './images/hero.png'
-      }
-    ];
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     let cart = [];
+    let products = [];
 
     const grid = document.getElementById('product-grid');
-    CHIKKI_PRODUCTS.forEach((product) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <img src="${product.image}" alt="${product.title}" />
-        <div class="card-body">
-          <span class="badge">${product.badge}</span>
-          <h3>${product.title}</h3>
-          <div class="subtitle">${product.subtitle}</div>
-          <p class="desc">${product.description}</p>
-          <div class="price-row">
-            <span class="price">₹${product.price}</span>
-            <div class="qty-controls">
-              <input type="number" id="qty-${product.id}" class="qty-input" min="1" max="50" value="1" />
-              <button type="button" class="add-btn" data-id="${product.id}">Add</button>
+
+    function renderProducts() {
+      if (!products.length) {
+        grid.innerHTML = '<p class="grid-msg">No products available right now. Please check back soon.</p>';
+        return;
+      }
+
+      grid.innerHTML = products.map((p) => {
+        const id = escapeHtml(p.id);
+        const stock = Number(p.stock ?? 0);
+        const out = stock <= 0;
+        const media = p.image_url
+          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
+          : '<div class="img-ph">Photo coming soon</div>';
+        const badge = p.badge || p.category;
+        return `
+          <div class="card">
+            ${media}
+            <div class="card-body">
+              ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
+              <h3>${escapeHtml(p.title)}</h3>
+              ${p.subtitle ? `<div class="subtitle">${escapeHtml(p.subtitle)}</div>` : ''}
+              ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : '<div class="desc"></div>'}
+              <div class="stock-note ${!out && stock <= 5 ? 'low' : ''}">${out ? 'Currently sold out' : (stock <= 5 ? 'Only ' + stock + ' left' : 'In stock')}</div>
+              <div class="price-row">
+                <span class="price">₹${Number(p.price || 0)}</span>
+                <div class="qty-controls">
+                  <input type="number" class="qty-input" min="1" max="${Math.max(stock, 1)}" value="1" ${out ? 'disabled' : ''} aria-label="Quantity for ${escapeHtml(p.title)}" />
+                  <button type="button" class="add-btn" data-id="${id}" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add'}</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
+        `;
+      }).join('');
+    }
+
+    async function loadProducts() {
+      grid.innerHTML = '<p class="grid-msg">Loading products...</p>';
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        grid.innerHTML = `<p class="grid-msg" style="color:#b91c1c;">Could not load products: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+      products = data || [];
+      renderProducts();
+    }
 
     grid.addEventListener('click', (e) => {
-      if (!e.target.classList.contains('add-btn')) return;
-      const id = e.target.dataset.id;
-      const product = CHIKKI_PRODUCTS.find((p) => p.id === id);
-      const qtyInput = document.getElementById(`qty-${id}`);
+      const btn = e.target.closest('.add-btn');
+      if (!btn || btn.disabled) return;
+
+      const id = btn.dataset.id;
+      const product = products.find((p) => String(p.id) === id);
+      if (!product) return;
+
+      const qtyInput = btn.closest('.card').querySelector('.qty-input');
       const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+      const stock = Number(product.stock ?? 0);
 
       const existing = cart.find((item) => item.id === id);
+      const inCart = existing ? existing.qty : 0;
+      if (inCart + qty > stock) {
+        alert('Sorry, only ' + stock + ' of "' + product.title + '" in stock' + (inCart ? ' (you already have ' + inCart + ' in your cart).' : '.'));
+        return;
+      }
+
       if (existing) {
         existing.qty += qty;
       } else {
-        cart.push({ ...product, qty });
+        cart.push({ id, title: product.title, price: Number(product.price || 0), qty });
       }
       qtyInput.value = '1';
       renderCart();
@@ -267,7 +276,7 @@
         .map(
           (item, index) => `
           <div class="cart-item">
-            <span><strong>${item.title}</strong> × ${item.qty}</span>
+            <span><strong>${escapeHtml(item.title)}</strong> × ${item.qty}</span>
             <span>
               ₹${item.price * item.qty}
               <button type="button" class="remove-btn" data-index="${index}">Remove</button>
@@ -361,6 +370,8 @@
       });
       rzp.open();
     });
+
+    loadProducts();
   </script>
 </body>
 </html>
