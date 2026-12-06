@@ -149,8 +149,11 @@
   <script type="module">
     import { supabase } from './client.js';
 
-    // Replace with your Razorpay Public Key ID (rzp_test_... or rzp_live_...)
-    const RAZORPAY_KEY_ID = 'YOUR_RAZORPAY_KEY_ID';
+    const RAZORPAY_KEY_ID = 'rzp_live_U8qPMKCkojIIur';
+
+    // Testing switch: set to 1 to charge Rs 1 regardless of the cart.
+    // Leave as null for live orders (charges the cart total).
+    const TEST_AMOUNT_RUPEES = null;
 
     const CHIKKI_PRODUCTS = [
       {
@@ -292,6 +295,18 @@
         return;
       }
 
+      if (!window.Razorpay) {
+        alert('Razorpay Checkout script did not load. Check <head>.');
+        return;
+      }
+
+      const chargeRupees = TEST_AMOUNT_RUPEES ?? totalAmount;
+      const payBtn = form.querySelector('.pay-btn');
+      const idleLabel = payBtn.textContent;
+      const resetBtn = () => { payBtn.disabled = false; payBtn.textContent = idleLabel; };
+      payBtn.disabled = true;
+      payBtn.textContent = 'Opening payment...';
+
       const customer_name = document.getElementById('name').value.trim();
       const email = document.getElementById('email').value.trim();
       const phone = document.getElementById('phone').value.trim();
@@ -299,7 +314,7 @@
 
       const options = {
         key: RAZORPAY_KEY_ID,
-        amount: totalAmount * 100, // paise
+        amount: chargeRupees * 100, // paise
         currency: 'INR',
         name: 'Namma Ouuru Vibe',
         description: 'Traditional Sweets Order',
@@ -314,7 +329,7 @@
               customer_name,
               email,
               phone,
-              total_amount: totalAmount,
+              total_amount: chargeRupees,
               status: 'paid',
               payment_id: response.razorpay_payment_id,
               payment_status: 'paid'
@@ -322,21 +337,28 @@
           ]);
 
           if (error) {
-            alert('Payment succeeded, but saving order failed: ' + error.message);
+            resetBtn();
+            alert('Payment succeeded (ID: ' + response.razorpay_payment_id + '), but saving order failed: ' + error.message);
             return;
           }
 
           cart = [];
           renderCart();
           form.reset();
+          resetBtn();
           alert('Payment successful! Order saved to Namma Ouuru Vibe.');
         },
+        modal: { ondismiss: resetBtn },
         theme: {
           color: '#4a2511'
         }
       };
 
-      const rzp = new Razorpay(options);
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (r) => {
+        resetBtn();
+        alert('Payment failed: ' + ((r && r.error && r.error.description) || 'please try again.'));
+      });
       rzp.open();
     });
   </script>
