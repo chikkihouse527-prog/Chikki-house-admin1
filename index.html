@@ -85,6 +85,11 @@
     .desc { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; flex: 1; }
     .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
     .price { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .price-box { display: flex; flex-direction: column; line-height: 1.2; }
+    .price-main { display: flex; align-items: baseline; gap: 0.4rem; }
+    .discount { color: #cc0c39; font-size: 1.05rem; font-weight: 600; }
+    .mrp { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+    .mrp s { text-decoration: line-through; }
     .qty-controls { display: flex; align-items: center; gap: 0.5rem; }
     .qty-input { width: 55px; padding: 0.35rem; border: 1px solid var(--border); border-radius: 6px; text-align: center; }
     .add-btn {
@@ -263,7 +268,13 @@
               ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : '<div class="desc"></div>'}
               <div class="stock-note ${!out && stock <= 5 ? 'low' : ''}">${out ? 'Currently sold out' : (stock <= 5 ? 'Only ' + stock + ' left' : 'In stock')}</div>
               <div class="price-row">
-                <span class="price">₹${Number(p.price || 0)}</span>
+                <div class="price-box">
+                  <div class="price-main">
+                    ${Number(p.mrp) > Number(p.price) ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
+                    <span class="price">₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                  ${Number(p.mrp) > Number(p.price) ? `<div class="mrp">M.R.P.: <s>₹${Number(p.mrp).toLocaleString('en-IN')}</s></div>` : ''}
+                </div>
                 <div class="qty-controls">
                   <div class="stepper">
                     <button type="button" class="qty-minus" aria-label="Decrease quantity" ${out ? 'disabled' : ''}>−</button>
@@ -434,6 +445,9 @@
       const phone = document.getElementById('phone').value.trim();
       const address = document.getElementById('address').value.trim();
 
+      // Snapshot of what was bought (the cart is cleared after payment).
+      const orderItems = cart.map((i) => ({ product_id: i.id, title: i.title, qty: i.qty, price: i.price }));
+
       const options = {
         key: RAZORPAY_KEY_ID,
         amount: chargeRupees * 100, // paise
@@ -455,10 +469,17 @@
             payment_id: response.razorpay_payment_id,
             payment_status: 'paid'
           };
-          let { error } = await supabase.from('orders').insert([{ ...orderRow, delivery_address: address }]);
-          // If the delivery_address column hasn't been added yet, still save the paid order without it.
-          if (error && /delivery_address/i.test(error.message || '')) {
-            ({ error } = await supabase.from('orders').insert([orderRow]));
+          // Preferred: one call saves the order + items and reduces stock (needs the record_order SQL).
+          let { error } = await supabase.rpc('record_order', {
+            p_order: { ...orderRow, delivery_address: address },
+            p_items: orderItems
+          });
+          // Fallback if that SQL hasn't been run yet: save the paid order the old way so it is never lost.
+          if (error && /record_order|function|schema cache/i.test(error.message || '')) {
+            ({ error } = await supabase.from('orders').insert([{ ...orderRow, delivery_address: address }]));
+            if (error && /delivery_address/i.test(error.message || '')) {
+              ({ error } = await supabase.from('orders').insert([orderRow]));
+            }
           }
 
           if (error) {
@@ -472,6 +493,7 @@
           form.reset();
           resetBtn();
           alert('Payment successful! Order saved to Namma Ooru Vibe.');
+          loadProducts(); // refresh stock levels
         },
         modal: { ondismiss: resetBtn },
         theme: {
