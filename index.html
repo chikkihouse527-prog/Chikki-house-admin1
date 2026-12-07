@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Namma Ouuru Vibe — Traditional South Indian Chikki & Sweets</title>
+  <title>Namma Ooru Vibe — Traditional South Indian Chikki & Sweets</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='2' y='2' width='44' height='44' rx='12' fill='%23fff5e6' stroke='%23c97b36' stroke-width='2.5'/><path d='M24 9 39 24 24 39 9 24Z' fill='%234a2511'/><circle cx='24' cy='24' r='4.5' fill='%23c97b36'/></svg>">
   <!-- Razorpay Checkout Script -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
@@ -28,6 +29,30 @@
       background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
       border-radius: 6px; font-weight: 600; cursor: pointer;
     }
+    .brand { display: flex; align-items: center; gap: 0.65rem; color: inherit; text-decoration: none; }
+    .brand svg { flex-shrink: 0; }
+    .cat-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .cat-chip {
+      background: var(--card); color: var(--primary); border: 1px solid var(--border);
+      padding: 0.4rem 1rem; border-radius: 99px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .cat-chip:hover { border-color: var(--accent); }
+    .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
+    .stepper button {
+      width: 32px; height: 34px; border: none; background: #f3e4d7; color: var(--primary);
+      font-size: 1.15rem; font-weight: 700; cursor: pointer; line-height: 1;
+    }
+    .stepper button:hover:not(:disabled) { background: #e8cfb8; }
+    .stepper button:disabled { opacity: .45; cursor: not-allowed; }
+    .stepper .qty-input { width: 42px; border: none; border-radius: 0; padding: 0.35rem 0; -moz-appearance: textfield; }
+    .stepper .qty-input::-webkit-outer-spin-button, .stepper .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .cart-qty { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0.5rem; }
+    .cart-qty button {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border);
+      background: #f3e4d7; color: var(--primary); font-weight: 700; cursor: pointer; line-height: 1;
+    }
+    .cart-qty button:hover { background: #e8cfb8; }
     .hero {
       text-align: center; padding: 3.5rem 1.5rem;
       background: linear-gradient(135deg, #4a2511, #6b3a1f);
@@ -101,7 +126,16 @@
 <body>
 
   <header>
-    <h1>Namma Ouuru Vibe</h1>
+    <a class="brand" href="#" aria-label="Namma Ooru Vibe home">
+      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <rect x="2" y="2" width="44" height="44" rx="12" fill="#fff5e6" stroke="#c97b36" stroke-width="2.5"/>
+        <path d="M24 9 39 24 24 39 9 24Z" fill="#4a2511"/>
+        <path d="M24 15 33 24 24 33 15 24Z" fill="none" stroke="#f1d9ae" stroke-width="1.8"/>
+        <circle cx="24" cy="24" r="4.5" fill="#c97b36"/>
+        <circle cx="24" cy="24" r="1.6" fill="#fff5e6"/>
+      </svg>
+      <h1>Namma Ooru Vibe</h1>
+    </a>
     <button class="cart-btn" onclick="document.getElementById('checkout-section').scrollIntoView({behavior: 'smooth'})">
       Cart (<span id="cart-count">0</span>) • ₹<span id="header-total">0</span>
     </button>
@@ -114,6 +148,7 @@
 
   <main class="container">
     <h2 class="section-title">Our Signature Collection</h2>
+    <div class="cat-bar" id="category-bar" role="tablist" aria-label="Product categories"></div>
     <div class="grid" id="product-grid"></div>
 
     <section class="checkout-box" id="checkout-section">
@@ -148,7 +183,7 @@
   </main>
 
   <footer>
-    &copy; 2026 Namma Ouuru Vibe. All rights reserved.
+    &copy; 2026 Namma Ooru Vibe. All rights reserved.
   </footer>
 
   <script type="module">
@@ -171,16 +206,46 @@
 
     let cart = [];
     let products = [];
+    let activeCategory = 'all';
 
     const grid = document.getElementById('product-grid');
+
+    const catKey = (c) => String(c || '').trim().toLowerCase();
+
+    function renderCategories() {
+      const bar = document.getElementById('category-bar');
+      const seen = new Map();
+      products.forEach((p) => {
+        const k = catKey(p.category);
+        if (k && !seen.has(k)) seen.set(k, String(p.category).trim());
+      });
+      if (activeCategory !== 'all' && !seen.has(activeCategory)) activeCategory = 'all';
+      if (!seen.size) { bar.innerHTML = ''; return; }
+      const chip = (k, label) =>
+        `<button type="button" class="cat-chip ${k === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(k)}" role="tab" aria-selected="${k === activeCategory}">${escapeHtml(label)}</button>`;
+      bar.innerHTML = chip('all', 'All') + [...seen].map(([k, label]) => chip(k, label)).join('');
+    }
+
+    document.getElementById('category-bar').addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-chip');
+      if (!b) return;
+      activeCategory = b.dataset.cat;
+      renderCategories();
+      renderProducts();
+    });
 
     function renderProducts() {
       if (!products.length) {
         grid.innerHTML = '<p class="grid-msg">No products available right now. Please check back soon.</p>';
         return;
       }
+      const shown = activeCategory === 'all' ? products : products.filter((p) => catKey(p.category) === activeCategory);
+      if (!shown.length) {
+        grid.innerHTML = '<p class="grid-msg">No products in this category yet.</p>';
+        return;
+      }
 
-      grid.innerHTML = products.map((p) => {
+      grid.innerHTML = shown.map((p) => {
         const id = escapeHtml(p.id);
         const stock = Number(p.stock ?? 0);
         const out = stock <= 0;
@@ -200,7 +265,11 @@
               <div class="price-row">
                 <span class="price">₹${Number(p.price || 0)}</span>
                 <div class="qty-controls">
-                  <input type="number" class="qty-input" min="1" max="${Math.max(stock, 1)}" value="1" ${out ? 'disabled' : ''} aria-label="Quantity for ${escapeHtml(p.title)}" />
+                  <div class="stepper">
+                    <button type="button" class="qty-minus" aria-label="Decrease quantity" ${out ? 'disabled' : ''}>−</button>
+                    <input type="number" class="qty-input" min="1" max="${Math.max(stock, 1)}" value="1" ${out ? 'disabled' : ''} aria-label="Quantity for ${escapeHtml(p.title)}" />
+                    <button type="button" class="qty-plus" aria-label="Increase quantity" ${out ? 'disabled' : ''}>+</button>
+                  </div>
                   <button type="button" class="add-btn" data-id="${id}" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add'}</button>
                 </div>
               </div>
@@ -239,10 +308,20 @@
         return;
       }
       products = data || [];
+      renderCategories();
       renderProducts();
     }
 
     grid.addEventListener('click', (e) => {
+      const step = e.target.closest('.qty-minus, .qty-plus');
+      if (step) {
+        const input = step.closest('.stepper').querySelector('.qty-input');
+        const max = parseInt(input.max, 10) || 1;
+        let v = parseInt(input.value, 10) || 1;
+        v += step.classList.contains('qty-plus') ? 1 : -1;
+        input.value = Math.min(max, Math.max(1, v));
+        return;
+      }
       const btn = e.target.closest('.add-btn');
       if (!btn || btn.disabled) return;
 
@@ -292,7 +371,12 @@
         .map(
           (item, index) => `
           <div class="cart-item">
-            <span><strong>${escapeHtml(item.title)}</strong> × ${item.qty}</span>
+            <span><strong>${escapeHtml(item.title)}</strong>
+              <span class="cart-qty">
+                <button type="button" class="cart-minus" data-index="${index}" aria-label="Decrease quantity">−</button>
+                <span>${item.qty}</span>
+                <button type="button" class="cart-plus" data-index="${index}" aria-label="Increase quantity">+</button>
+              </span></span>
             <span>
               ₹${item.price * item.qty}
               <button type="button" class="remove-btn" data-index="${index}">Remove</button>
@@ -304,9 +388,22 @@
     }
 
     document.getElementById('cart-items').addEventListener('click', (e) => {
-      if (!e.target.classList.contains('remove-btn')) return;
-      const idx = parseInt(e.target.dataset.index, 10);
-      cart.splice(idx, 1);
+      const t = e.target.closest('button');
+      if (!t) return;
+      const idx = parseInt(t.dataset.index, 10);
+      const item = cart[idx];
+      if (!item) return;
+      if (t.classList.contains('remove-btn')) {
+        cart.splice(idx, 1);
+      } else if (t.classList.contains('cart-minus')) {
+        item.qty -= 1;
+        if (item.qty <= 0) cart.splice(idx, 1);
+      } else if (t.classList.contains('cart-plus')) {
+        const prod = products.find((p) => String(p.id) === item.id);
+        const stock = Number(prod ? prod.stock : 0);
+        if (item.qty + 1 > stock) { alert('Sorry, only ' + stock + ' of "' + item.title + '" in stock.'); return; }
+        item.qty += 1;
+      } else { return; }
       renderCart();
     });
 
@@ -341,7 +438,7 @@
         key: RAZORPAY_KEY_ID,
         amount: chargeRupees * 100, // paise
         currency: 'INR',
-        name: 'Namma Ouuru Vibe',
+        name: 'Namma Ooru Vibe',
         description: 'Traditional Sweets Order',
         prefill: {
           name: customer_name,
@@ -371,7 +468,7 @@
           renderCart();
           form.reset();
           resetBtn();
-          alert('Payment successful! Order saved to Namma Ouuru Vibe.');
+          alert('Payment successful! Order saved to Namma Ooru Vibe.');
         },
         modal: { ondismiss: resetBtn },
         theme: {
