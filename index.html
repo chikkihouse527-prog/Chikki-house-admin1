@@ -446,17 +446,20 @@
           contact: phone
         },
         handler: async function (response) {
-          const { error } = await supabase.from('orders').insert([
-            {
-              customer_name,
-              email,
-              phone,
-              total_amount: chargeRupees,
-              status: 'paid',
-              payment_id: response.razorpay_payment_id,
-              payment_status: 'paid'
-            }
-          ]);
+          const orderRow = {
+            customer_name,
+            email,
+            phone,
+            total_amount: chargeRupees,
+            status: 'paid',
+            payment_id: response.razorpay_payment_id,
+            payment_status: 'paid'
+          };
+          let { error } = await supabase.from('orders').insert([{ ...orderRow, delivery_address: address }]);
+          // If the delivery_address column hasn't been added yet, still save the paid order without it.
+          if (error && /delivery_address/i.test(error.message || '')) {
+            ({ error } = await supabase.from('orders').insert([orderRow]));
+          }
 
           if (error) {
             resetBtn();
