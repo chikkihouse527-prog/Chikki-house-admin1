@@ -3,307 +3,418 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Namma Ooru Vibe — Traditional South Indian Chikki & Sweets</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='2' y='2' width='44' height='44' rx='12' fill='%23fff5e6' stroke='%23c97b36' stroke-width='2.5'/><path d='M24 9 39 24 24 39 9 24Z' fill='%234a2511'/><circle cx='24' cy='24' r='4.5' fill='%23c97b36'/></svg>">
-  <!-- Razorpay Checkout Script -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <title>Chikki House — Admin Panel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect x='1' y='1' width='34' height='34' rx='9' fill='%23fff5e6' stroke='%23c47a27' stroke-width='2'/><path d='M18 7 29 18 18 29 7 18Z' fill='none' stroke='%235b2c1e' stroke-width='2.2'/><circle cx='18' cy='18' r='4.2' fill='%23c47a27'/></svg>">
   <style>
     :root {
-      --primary: #4a2511;
-      --accent: #c97b36;
-      --bg: #fdf8f3;
-      --card: #ffffff;
-      --text: #2b1810;
-      --muted: #6e584f;
-      --border: #e6d8cc;
+      --brown-dark: #3b1d0e;
+      --brown-main: #5c2e16;
+      --cream-bg: #faf7f4;
+      --card-bg: #ffffff;
+      --border: #e5dcd3;
+      --text-main: #24160e;
+      --text-muted: #6e5a4f;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--cream-bg); color: var(--text-main); }
+
+    /* Login Split Layout */
+    #login-view {
+      display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      display: grid; grid-template-columns: 1fr 1fr; max-width: 820px; width: 100%;
+      background: var(--card-bg); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 12px 30px rgba(36, 22, 14, 0.1); border: 1px solid var(--border);
+    }
+    .brand-panel {
+      background: linear-gradient(145deg, var(--brown-dark), var(--brown-main));
+      color: #fff; padding: 40px 32px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .brand-panel h1 { margin: 0 0 12px; font-size: 28px; }
+    .brand-panel p { margin: 0; opacity: 0.9; line-height: 1.5; font-size: 14px; }
+    .login-form-box { padding: 40px 32px; }
+    .login-form-box h2 { margin: 0 0 20px; font-size: 22px; }
+
+    /* Inputs & Buttons */
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+    input {
+      width: 100%; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px;
+    }
+    button {
+      background: var(--brown-main); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    button:hover { background: var(--brown-dark); }
+    button.secondary { background: #eee6df; color: var(--text-main); }
+    button.secondary:hover { background: #e2d6cc; }
+    button.danger { background: #b91c1c; padding: 6px 10px; font-size: 12px; }
+    button.danger:hover { background: #991b1b; }
+
+    /* Dashboard Layout */
+    #dashboard-view { display: none; max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
     header {
-      background: var(--primary); color: #fff; padding: 1rem 2rem;
-      display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
     }
-    header h1 { font-size: 1.4rem; letter-spacing: 0.5px; }
-    .cart-btn {
-      background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
-      border-radius: 6px; font-weight: 600; cursor: pointer;
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .metric-card, .panel {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+      overflow-x: auto;
     }
-    .brand { display: flex; align-items: center; gap: 0.65rem; color: inherit; text-decoration: none; }
-    .brand svg { flex-shrink: 0; }
-    .cat-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
-    .cat-chip {
-      background: var(--card); color: var(--primary); border: 1px solid var(--border);
-      padding: 0.4rem 1rem; border-radius: 99px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    .metric-card span { font-size: 13px; color: var(--text-muted); }
+    .metric-card strong { display: block; font-size: 26px; margin-top: 6px; color: var(--brown-dark); }
+    .panel { margin-bottom: 24px; }
+    .panel h3 { margin: 0 0 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+    .form-grid input { margin-bottom: 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f3ece6; }
+    .badge.paid { background: #dcfce7; color: #166534; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-muted); }
+    .status-msg { font-size: 13px; margin-top: 10px; color: #b91c1c; }
+    .status-ok { color: #15803d; }
+
+    .field-title { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+    select {
+      width: 100%; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; background: #fff; color: var(--text-main);
     }
-    .cat-chip:hover { border-color: var(--accent); }
-    .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
-    .stepper button {
-      width: 32px; height: 34px; border: none; background: #f3e4d7; color: var(--primary);
-      font-size: 1.15rem; font-weight: 700; cursor: pointer; line-height: 1;
+    .form-grid select { margin-bottom: 0; }
+    .cat-add { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-add input { flex: 1; min-width: 200px; margin-bottom: 0; }
+    textarea {
+      width: 100%; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; resize: vertical; min-height: 80px;
     }
-    .stepper button:hover:not(:disabled) { background: #e8cfb8; }
-    .stepper button:disabled { opacity: .45; cursor: not-allowed; }
-    .stepper .qty-input { width: 42px; border: none; border-radius: 0; padding: 0.35rem 0; -moz-appearance: textfield; }
-    .stepper .qty-input::-webkit-outer-spin-button, .stepper .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-    .cart-qty { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0.5rem; }
-    .cart-qty button {
-      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border);
-      background: #f3e4d7; color: var(--primary); font-weight: 700; cursor: pointer; line-height: 1;
-    }
-    .cart-qty button:hover { background: #e8cfb8; }
-    .hero {
-      text-align: center; padding: 3.5rem 1.5rem;
-      background: linear-gradient(135deg, #4a2511, #6b3a1f);
-      color: #fff;
-    }
-    .hero h2 { font-size: 2.2rem; margin-bottom: 0.75rem; }
-    .hero p { max-width: 600px; margin: 0 auto; color: #f3e6dc; }
-    .container { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.5rem; }
-    .section-title { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.25rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-    }
-    .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
-    .img-ph { height: 200px; display: grid; place-items: center; background: linear-gradient(135deg, #f1d9ae, #d9a966); color: var(--primary); font-weight: 600; font-size: 0.9rem; }
-    .stock-note { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; }
-    .stock-note.low { color: #b45309; font-weight: 600; }
-    .add-btn:disabled { background: #b9a79b; cursor: not-allowed; }
-    .grid-msg { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 2rem 0; }
-    .card-body { padding: 1.2rem; flex: 1; display: flex; flex-direction: column; }
-    .badge {
-      display: inline-block; background: #f3e4d7; color: var(--primary);
-      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem;
-      border-radius: 99px; width: fit-content; margin-bottom: 0.5rem;
-    }
-    .card h3 { font-size: 1.15rem; margin-bottom: 0.25rem; }
-    .subtitle { font-size: 0.85rem; color: var(--accent); font-weight: 600; margin-bottom: 0.5rem; }
-    .desc { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; flex: 1; }
-    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
-    .price { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
-    .price-box { display: flex; flex-direction: column; line-height: 1.2; }
-    .price-main { display: flex; align-items: baseline; gap: 0.4rem; }
-    .discount { color: #cc0c39; font-size: 1.05rem; font-weight: 600; }
-    .mrp { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
-    .mrp s { text-decoration: line-through; }
-    .qty-controls { display: flex; align-items: center; gap: 0.5rem; }
-    .qty-input { width: 55px; padding: 0.35rem; border: 1px solid var(--border); border-radius: 6px; text-align: center; }
-    .add-btn {
-      background: var(--primary); color: #fff; border: none; padding: 0.5rem 0.9rem;
-      border-radius: 6px; cursor: pointer; font-weight: 600;
-    }
-    .add-btn:hover { background: #361a0c; }
-    .checkout-box {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 2rem; margin-top: 3rem; max-width: 650px; margin-left: auto; margin-right: auto;
-    }
-    .cart-summary {
-      background: var(--bg); padding: 1rem; border-radius: 8px;
-      margin-bottom: 1.5rem; border: 1px solid var(--border);
-    }
-    .cart-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 0.4rem 0; border-bottom: 1px dashed var(--border); font-size: 0.95rem;
-    }
-    .cart-item:last-child { border-bottom: none; }
-    .remove-btn {
-      background: none; border: none; color: #b91c1c; cursor: pointer;
-      font-size: 0.85rem; margin-left: 0.75rem;
-    }
-    .form-group { margin-bottom: 1rem; }
-    .form-group label { display: block; font-weight: 600; margin-bottom: 0.35rem; font-size: 0.9rem; }
-    .form-group input, .form-group textarea {
-      width: 100%; padding: 0.65rem; border: 1px solid var(--border);
-      border-radius: 6px; font-size: 0.95rem;
-    }
-    .pay-btn {
-      width: 100%; background: var(--accent); color: #fff; border: none;
-      padding: 0.9rem; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
-    }
-    .pay-btn:hover { background: #b26827; }
-    footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; margin-top: 3rem; }
+    .form-grid textarea { margin-bottom: 0; }
+    .full-row { grid-column: 1 / -1; }
+    button.edit { background: #2f5d8a; padding: 6px 10px; font-size: 12px; }
+    button.edit:hover { background: #244a6e; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-products-row > td { background: #faf7f4; padding: 8px 12px 14px; }
+    .cat-products-row table { margin: 0; }
+    .desc { display: block; margin-top: 3px; font-size: 12px; color: var(--text-muted); max-width: 260px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .check-row input { width: auto; margin: 0; }
+    .check-row label { margin: 0; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(36,22,14,.55); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { background: var(--card-bg); border-radius: 14px; max-width: 560px; width: 100%;
+      max-height: 90vh; overflow: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+    .modal h3 { margin: 0 0 16px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+
+    .stock-badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .stock-ok { background: #dcfce7; color: #166534; }
+    .stock-low { background: #fef3c7; color: #92400e; }
+    .stock-out { background: #fee2e2; color: #991b1b; }
+    .alert-box { border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
+    .alert-out { background: #fee2e2; color: #7f1d1d; border: 1px solid #fecaca; }
+    .alert-low { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
+    .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f3ece6; font-weight: 700; font-size: 12px; }
+    .bar { height: 8px; border-radius: 99px; background: var(--brown-main); min-width: 4px; }
+    .items-cell { min-width: 160px; max-width: 240px; white-space: normal; font-size: 13px; }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--brown-main); color: #fff; padding: 12px 18px;
+      border-radius: 10px; font-size: 14px; font-weight: 600; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    .metric-card.warn strong { color: #b91c1c; }
 
     [hidden] { display: none !important; }
-    .band.container { margin: 2rem auto 0; }
-    #cat-products { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
-    .cp-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
-    .cp-head h2 { font-size: 1.4rem; color: var(--primary); }
-    .cp-close { background: #f3e4d7; color: var(--primary); border: none; border-radius: 99px; padding: 0.4rem 1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .cp-close:hover { background: #e8cfb8; }
-    .band-title { text-align: center; font-size: 1.6rem; color: var(--primary); margin-bottom: 1.1rem; }
-    .carousel { position: relative; }
-    .track {
-      display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-      padding: 0.25rem 0.1rem 0.75rem; scrollbar-width: none;
+    input[type="file"] { background: #fff; padding: 7px 10px; }
+    .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #eee; display: block; }
+    .img-preview { margin-top: 8px; width: 72px; height: 72px; }
+
+    @media (max-width: 700px) {
+      .login-card { grid-template-columns: 1fr; }
     }
-    .track::-webkit-scrollbar { display: none; }
-    .car-btn {
-      position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 38px; height: 38px;
-      border-radius: 50%; border: 1px solid var(--border); background: #fff; color: var(--primary);
-      font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
-      display: grid; place-items: center; padding: 0 0 3px;
-    }
-    .car-btn.prev { left: -10px; }
-    .car-btn.next { right: -10px; }
-    .car-btn:disabled { opacity: .35; cursor: default; }
-    .cat-tile { flex: 0 0 auto; width: 118px; text-align: center; scroll-snap-align: start; background: none; border: none; cursor: pointer; color: var(--text); }
-    .cat-img {
-      width: 100px; height: 100px; border-radius: 22px; margin: 0 auto 0.5rem; overflow: hidden;
-      background: linear-gradient(135deg, #f1d9ae, #d9a966); display: grid; place-items: center;
-      font-size: 2.2rem; font-weight: 700; color: var(--primary); box-shadow: 0 3px 10px rgba(0,0,0,.08);
-      transition: transform .15s;
-    }
-    .cat-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .cat-tile:hover .cat-img { transform: translateY(-2px); }
-    .cat-tile.active .cat-img { outline: 3px solid var(--accent); outline-offset: 2px; }
-    .cat-name { font-size: 0.85rem; font-weight: 600; }
-    .mini {
-      flex: 0 0 190px; scroll-snap-align: start; background: var(--card); border: 1px solid var(--border);
-      border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
-    }
-    .mini-media { position: relative; height: 190px; background: #f6eee6; overflow: hidden; }
-    .mini-media img, .mini-media .img-ph { width: 100%; height: 100%; object-fit: cover; }
-    .mini-media img { display: block; }
-    .mini-bar {
-      position: absolute; left: 0; right: 0; bottom: 0; display: flex; background: rgba(74,37,17,.92);
-      transform: translateY(100%); transition: transform .2s;
-    }
-    .mini:hover .mini-bar, .mini:focus-within .mini-bar { transform: none; }
-    @media (hover: none) { .mini-bar { transform: none; } }
-    .mini-bar button { flex: 1; background: none; border: none; color: #fff; padding: 0.45rem 0; cursor: pointer; font-size: 1rem; }
-    .mini-bar button:hover { background: rgba(255,255,255,.12); }
-    .mini-bar button.on { color: #ff8fa3; }
-    .mini-body { padding: 0.6rem 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
-    .mini-title { font-size: 0.88rem; font-weight: 600; line-height: 1.25; min-height: 2.2em; }
-    .mini-price { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; font-weight: 700; color: var(--primary); }
-    .mini-price s { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
-    .mini-add {
-      background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 0.45rem;
-      font-weight: 600; cursor: pointer; margin-top: auto;
-    }
-    .mini-add:hover:not(:disabled) { background: #361a0c; }
-    .mini-add:disabled { background: #b9a79b; cursor: not-allowed; }
-    .qv-backdrop { position: fixed; inset: 0; background: rgba(36,22,14,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 300; }
-    .qv { background: #fff; border-radius: 14px; max-width: 760px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
-    .qv-close { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: none; background: #f3e4d7; font-size: 1.3rem; cursor: pointer; color: var(--primary); }
-    .qv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding: 1.25rem; }
-    .qv-grid img, .qv-grid .img-ph { width: 100%; height: 100%; min-height: 240px; object-fit: cover; border-radius: 10px; }
-    .qv-info h3 { font-size: 1.3rem; margin: 0.4rem 0; }
-    .toast {
-      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--primary); color: #fff;
-      padding: 0.6rem 1.1rem; border-radius: 99px; font-size: 0.9rem; z-index: 400; box-shadow: 0 6px 18px rgba(0,0,0,.25);
-    }
-    @media (max-width: 600px) { .qv-grid { grid-template-columns: 1fr; } .car-btn.prev { left: -4px; } .car-btn.next { right: -4px; } }
   </style>
 </head>
 <body>
 
-  <header>
-    <a class="brand" href="#" aria-label="Namma Ooru Vibe home">
-      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-        <rect x="2" y="2" width="44" height="44" rx="12" fill="#fff5e6" stroke="#c97b36" stroke-width="2.5"/>
-        <path d="M24 9 39 24 24 39 9 24Z" fill="#4a2511"/>
-        <path d="M24 15 33 24 24 33 15 24Z" fill="none" stroke="#f1d9ae" stroke-width="1.8"/>
-        <circle cx="24" cy="24" r="4.5" fill="#c97b36"/>
-        <circle cx="24" cy="24" r="1.6" fill="#fff5e6"/>
-      </svg>
-      <h1>Namma Ooru Vibe</h1>
-    </a>
-    <button class="cart-btn" onclick="document.getElementById('checkout-section').scrollIntoView({behavior: 'smooth'})">
-      Cart (<span id="cart-count">0</span>) • ₹<span id="header-total">0</span>
-    </button>
-  </header>
-
-  <section class="hero" id="hero">
-    <h2 id="hero-title">Authentic Handcrafted Chikki &amp; Traditional Sweets</h2>
-    <p id="hero-subtitle">Small-batch peanut, sesame, cashew, and almond brittles slow-simmered with pure palm jaggery (karupatti) and cow ghee.</p>
-  </section>
-
-  <section class="band container" id="snacks-section" hidden>
-    <h2 class="band-title">Shop by Category</h2>
-    <div class="carousel" data-carousel>
-      <button type="button" class="car-btn prev" aria-label="Previous">&#8249;</button>
-      <div class="track" id="cat-track"></div>
-      <button type="button" class="car-btn next" aria-label="Next">&#8250;</button>
-    </div>
-  </section>
-
-  <section class="band container" id="cat-products" hidden>
-    <div class="cp-head">
-      <h2 id="cp-title"></h2>
-      <button type="button" class="cp-close" id="cp-close">&times; Close</button>
-    </div>
-    <div class="grid" id="cat-grid"></div>
-  </section>
-
-  <section class="band container" id="top-section" hidden>
-    <h2 class="band-title">Top Selling Snacks!</h2>
-    <div class="carousel" data-carousel>
-      <button type="button" class="car-btn prev" aria-label="Previous">&#8249;</button>
-      <div class="track" id="top-track"></div>
-      <button type="button" class="car-btn next" aria-label="Next">&#8250;</button>
-    </div>
-  </section>
-
-  <main class="container" id="all-products">
-    <h2 class="section-title">All Products</h2>
-    <div class="cat-bar" id="category-bar" role="tablist" aria-label="Product categories" hidden></div>
-    <div class="grid" id="product-grid"></div>
-
-    <section class="checkout-box" id="checkout-section">
-      <h2 class="section-title">Your Cart &amp; Checkout</h2>
-      <div class="cart-summary" id="cart-items">
-        <p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>
+  <!-- 1. ADMIN LOGIN -->
+  <section id="login-view">
+    <div class="login-card">
+      <div class="brand-panel">
+        <h1>Chikki House</h1>
+        <p>Storefront &amp; Order Management Portal. Restricted to authorized admin access only.</p>
       </div>
-      <p style="font-weight: 700; font-size: 1.15rem; margin-bottom: 1.25rem; text-align: right;">
-        Total Payable: ₹<span id="checkout-total">0</span>
-      </p>
+      <div class="login-form-box">
+        <h2>Admin Sign In</h2>
+        <form id="login-form">
+          <label for="admin-email">Admin Email</label>
+          <input type="email" id="admin-email" placeholder="chikkihouse527@gmail.com" required />
 
-      <form id="lead-form">
-        <div class="form-group">
-          <label for="name">Full Name *</label>
-          <input type="text" id="name" name="name" required placeholder="Enter your full name" />
-        </div>
-        <div class="form-group">
-          <label for="email">Email Address *</label>
-          <input type="email" id="email" name="email" required placeholder="you@example.com" />
-        </div>
-        <div class="form-group">
-          <label for="phone">Phone Number *</label>
-          <input type="tel" id="phone" name="phone" required placeholder="10-digit mobile number" />
-        </div>
-        <div class="form-group">
-          <label for="address">Delivery Address *</label>
-          <textarea id="address" name="address" rows="2" required placeholder="Street, City, State, PIN Code"></textarea>
-        </div>
-        <button type="submit" class="pay-btn">Pay Now with Razorpay</button>
+          <label for="admin-password">Password</label>
+          <input type="password" id="admin-password" placeholder="Enter your password" required />
+
+          <button type="submit" style="width: 100%;">Secure Login</button>
+          <p id="login-status" class="status-msg"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ADMIN DASHBOARD -->
+  <section id="dashboard-view">
+    <header>
+      <div>
+        <h2 style="margin:0;">Chikki House Admin</h2>
+        <small id="signed-in-as" style="color:var(--text-muted);"></small>
+      </div>
+      <div class="header-actions">
+        <button id="refresh-btn" class="secondary" type="button">Refresh Data</button>
+        <button id="logout-btn" class="secondary" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric-card"><span>Total Products</span><strong id="metric-products">0</strong></div>
+      <div class="metric-card"><span>Total Orders</span><strong id="metric-orders">0</strong></div>
+      <div class="metric-card"><span>Paid Revenue</span><strong id="metric-revenue">₹0.00</strong></div>
+      <div class="metric-card warn"><span>Out of Stock</span><strong id="metric-out">0</strong></div>
+      <div class="metric-card"><span>Low Stock (≤ 5)</span><strong id="metric-low">0</strong></div>
+      <div class="metric-card"><span>Total Weight Ordered</span><strong id="metric-weight">—</strong></div>
+      <div class="metric-card"><span>Top Selling Product</span><strong id="metric-top" style="font-size:18px;">—</strong></div>
+    </div>
+
+    <!-- Stock alerts -->
+    <div id="stock-alerts"></div>
+
+    <!-- Categories -->
+    <div class="panel">
+      <h3>Categories</h3>
+      <form id="cat-form" class="cat-add">
+        <input type="text" id="cat-name" maxlength="40" placeholder="New category name, e.g. Jaggery Sweets" aria-label="New category name" required />
+        <input type="file" id="cat-image" accept="image/png,image/jpeg,image/webp" aria-label="Category picture (optional)" style="max-width:280px;" />
+        <button type="submit">Add Category</button>
       </form>
-    </section>
-  </main>
+      <input type="file" id="cat-image-change" accept="image/png,image/jpeg,image/webp" hidden aria-label="Change category picture" />
+      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">The picture shows on the shop's "Our Snacks!" row. Square photos look best.</p>
+      <p id="cat-status" class="status-msg"></p>
+      <table style="margin-top:8px;">
+        <thead><tr><th>Picture</th><th>Category</th><th>Products</th><th>Action</th></tr></thead>
+        <tbody id="cat-tbody"><tr><td colspan="4">Loading...</td></tr></tbody>
+      </table>
+    </div>
 
-  <footer>
-    &copy; 2026 Namma Ooru Vibe. All rights reserved.
-  </footer>
+    <!-- Add Product -->
+    <div class="panel">
+      <h3>Add New Product</h3>
+      <form id="product-form" class="form-grid">
+        <div>
+          <label for="title">Product Name</label>
+          <input type="text" id="title" placeholder="Classic Peanut Chikki" required />
+        </div>
+        <div>
+          <label for="category">Category</label>
+          <select id="category"><option value="">— No category —</option></select>
+        </div>
+        <div>
+          <label for="price">Price (₹)</label>
+          <input type="number" id="price" min="0" step="0.01" placeholder="120" required />
+        </div>
+        <div>
+          <label for="mrp">M.R.P. (₹) <small>(optional, shown struck-through)</small></label>
+          <input type="number" id="mrp" min="0" step="0.01" placeholder="150" />
+        </div>
+        <div>
+          <label for="weight">Pack Weight (grams)</label>
+          <input type="number" id="weight" min="0" step="1" placeholder="250" />
+        </div>
+        <div>
+          <label for="stock">Stock Qty</label>
+          <input type="number" id="stock" min="0" placeholder="50" required />
+        </div>
+        <div>
+          <label for="image">Product Image</label>
+          <input type="file" id="image" accept="image/png,image/jpeg,image/webp" />
+          <img id="image-preview" class="thumb img-preview" alt="Selected image preview" hidden />
+        </div>
+        <div class="full-row">
+          <label for="description">Description</label>
+          <textarea id="description" maxlength="1000" placeholder="Short description shown to customers (ingredients, weight, taste...)"></textarea>
+        </div>
+        <div class="full-row check-row">
+          <input type="checkbox" id="is-top" />
+          <label for="is-top">Pin to "Top Selling Snacks" on the shop</label>
+        </div>
+        <button type="submit" id="product-submit">Add Product</button>
+      </form>
+      <p id="product-status" class="status-msg status-ok"></p>
+    </div>
 
-  <div class="qv-backdrop" id="qv" hidden>
-    <div class="qv" role="dialog" aria-modal="true" aria-label="Product quick view">
-      <button type="button" class="qv-close" id="qv-close" aria-label="Close">&times;</button>
-      <div class="qv-grid" id="qv-body"></div>
+    <!-- Storefront Banner -->
+    <div class="panel">
+      <h3>Storefront Banner</h3>
+      <form id="banner-form" class="form-grid">
+        <div class="full-row">
+          <label for="b-title">Banner Heading</label>
+          <input type="text" id="b-title" maxlength="150" placeholder="Authentic Handcrafted Chikki &amp; Traditional Sweets" />
+        </div>
+        <div class="full-row">
+          <label for="b-subtitle">Banner Text</label>
+          <textarea id="b-subtitle" maxlength="400" placeholder="Small-batch peanut, sesame, cashew..."></textarea>
+        </div>
+        <div class="full-row">
+          <div class="field-title">Banner Background Image (optional)</div>
+          <img id="b-current-img" class="thumb img-preview" alt="Current banner image" style="width:160px;height:64px;" hidden />
+          <div class="check-row" id="b-remove-row" style="margin-top:8px;" hidden>
+            <input type="checkbox" id="b-remove-img" />
+            <label for="b-remove-img">Remove banner image (use the brown colour banner)</label>
+          </div>
+          <label for="b-image" style="margin-top:8px;">Upload new image</label>
+          <input type="file" id="b-image" accept="image/png,image/jpeg,image/webp" />
+          <img id="b-preview" class="thumb img-preview" alt="New banner preview" style="width:160px;height:64px;" hidden />
+        </div>
+        <div class="full-row modal-actions">
+          <button type="submit" id="b-save">Save Banner</button>
+        </div>
+      </form>
+      <p id="banner-status" class="status-msg status-ok"></p>
+    </div>
+
+    <!-- Best sellers -->
+    <div class="panel">
+      <h3>Most Selling Products</h3>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Product</th><th>Units Sold</th><th>Orders</th><th>Revenue</th><th style="width:25%;">Share</th></tr>
+        </thead>
+        <tbody id="best-tbody"><tr><td colspan="6">Loading...</td></tr></tbody>
+      </table>
+      <p id="best-note" class="status-msg" style="color:var(--text-muted);"></p>
+    </div>
+
+    <!-- Product Management Table -->
+    <div class="panel">
+      <h3>Products</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="products-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Customer Orders & Payment Details -->
+    <div class="panel">
+      <h3>Customer Orders &amp; Payments</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Delivery Address</th>
+            <th>Items</th>
+            <th>Total Weight</th>
+            <th>Amount</th>
+            <th>Payment ID</th>
+            <th>Payment Status</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. EDIT PRODUCT MODAL -->
+  <div id="edit-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-heading">
+      <h3 id="edit-heading">Edit Product</h3>
+      <form id="edit-form" class="form-grid">
+        <div>
+          <label for="e-title">Product Name</label>
+          <input type="text" id="e-title" required />
+        </div>
+        <div>
+          <label for="e-category">Category</label>
+          <select id="e-category"><option value="">— No category —</option></select>
+        </div>
+        <div>
+          <label for="e-price">Price (₹)</label>
+          <input type="number" id="e-price" min="0" step="0.01" required />
+        </div>
+        <div>
+          <label for="e-mrp">M.R.P. (₹) <small>(optional)</small></label>
+          <input type="number" id="e-mrp" min="0" step="0.01" />
+        </div>
+        <div>
+          <label for="e-weight">Pack Weight (grams)</label>
+          <input type="number" id="e-weight" min="0" step="1" />
+        </div>
+        <div>
+          <label for="e-stock">Stock Qty</label>
+          <input type="number" id="e-stock" min="0" required />
+        </div>
+        <div class="full-row">
+          <label for="e-description">Description</label>
+          <textarea id="e-description" maxlength="1000"></textarea>
+        </div>
+        <div class="full-row">
+          <div class="field-title">Current Image</div>
+          <img id="e-current-img" class="thumb img-preview" alt="Current product image" hidden />
+          <span id="e-no-img" style="font-size:13px;color:var(--text-muted);">No image yet.</span>
+          <div class="check-row" id="e-remove-row" style="margin-top:8px;" hidden>
+            <input type="checkbox" id="e-remove-img" />
+            <label for="e-remove-img">Remove current image</label>
+          </div>
+          <label for="e-image" style="margin-top:8px;">Replace image (optional)</label>
+          <input type="file" id="e-image" accept="image/png,image/jpeg,image/webp" />
+          <img id="e-preview" class="thumb img-preview" alt="New image preview" hidden />
+        </div>
+        <div class="full-row check-row">
+          <input type="checkbox" id="e-top" />
+          <label for="e-top">Pin to "Top Selling Snacks" on the shop</label>
+        </div>
+        <div class="full-row check-row">
+          <input type="checkbox" id="e-active" />
+          <label for="e-active">Active (visible on storefront)</label>
+        </div>
+        <div class="full-row modal-actions">
+          <button type="button" class="secondary" id="e-cancel">Cancel</button>
+          <button type="submit" id="e-save">Save Changes</button>
+        </div>
+      </form>
+      <p id="edit-status" class="status-msg"></p>
     </div>
   </div>
 
   <script type="module">
     import { supabase } from './client.js';
 
-    const RAZORPAY_KEY_ID = 'rzp_live_U8qPMKCkojIIur';
+    const ALLOWED_ADMIN_EMAIL = 'chikkihouse527@gmail.com';
 
-    // Testing switch: set to 1 to charge Rs 1 regardless of the cart.
-    // Leave as null for live orders (charges the cart total).
-    const TEST_AMOUNT_RUPEES = null;
+    // Supabase Storage bucket for product photos (must be a public bucket).
+    const IMAGE_BUCKET = 'product-images';
+    const MAX_IMAGE_MB = 5;
+    const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+    const loginView = document.getElementById('login-view');
+    const dashboardView = document.getElementById('dashboard-view');
+    const loginForm = document.getElementById('login-form');
+    const loginStatus = document.getElementById('login-status');
+    const logoutBtn = document.getElementById('logout-btn');
+    const refreshBtn = document.getElementById('refresh-btn');
+    const productForm = document.getElementById('product-form');
+    const productStatus = document.getElementById('product-status');
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -314,499 +425,801 @@
         .replace(/'/g, '&#39;');
     }
 
-    let cart = [];
-    let products = [];
-    let activeCategory = 'all';
-
-    const grid = document.getElementById('product-grid');
-    const catGrid = document.getElementById('cat-grid');
-
-    const catKey = (c) => String(c || '').trim().toLowerCase();
-
-    function renderCategories() {
-      const bar = document.getElementById('category-bar');
-      const seen = new Map();
-      products.forEach((p) => {
-        const k = catKey(p.category);
-        if (k && !seen.has(k)) seen.set(k, String(p.category).trim());
-      });
-      if (activeCategory !== 'all' && !seen.has(activeCategory)) activeCategory = 'all';
-      if (!seen.size) { bar.innerHTML = ''; return; }
-      const chip = (k, label) =>
-        `<button type="button" class="cat-chip ${k === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(k)}" role="tab" aria-selected="${k === activeCategory}">${escapeHtml(label)}</button>`;
-      bar.innerHTML = chip('all', 'All') + [...seen].map(([k, label]) => chip(k, label)).join('');
-    }
-
-    document.getElementById('category-bar').addEventListener('click', (e) => {
-      const b = e.target.closest('.cat-chip');
-      if (!b) return;
-      activeCategory = b.dataset.cat;
-      renderCategories();
-      renderProducts();
-      renderSnacks();
-    });
-
-    function renderProducts() {
-      if (!products.length) {
-        grid.innerHTML = '<p class="grid-msg">No products available right now. Please check back soon.</p>';
-      } else {
-        grid.innerHTML = cardsHtml(products);
+    // Uploads the chosen photo and returns { url, path }.
+    async function uploadProductImage(file) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        throw new Error('Image must be a PNG, JPG or WebP file.');
       }
-      renderCategoryPanel();
+      if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+        throw new Error('Image must be smaller than ' + MAX_IMAGE_MB + ' MB.');
+      }
+      const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
+
+      const { error } = await supabase.storage
+        .from(IMAGE_BUCKET)
+        .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (error) throw error;
+
+      const { data } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path);
+      return { url: data.publicUrl, path };
     }
 
-    // The products of the category picked in "Shop by Category" are shown right under that row.
-    function renderCategoryPanel() {
-      const panel = document.getElementById('cat-products');
-      if (activeCategory === 'all') { panel.hidden = true; return; }
-      const list = products.filter((p) => catKey(p.category) === activeCategory);
-      if (!list.length) { panel.hidden = true; return; }
-      document.getElementById('cp-title').textContent = String(list[0].category).trim() + ' (' + list.length + ')';
-      catGrid.innerHTML = cardsHtml(list);
-      panel.hidden = false;
+    // Best-effort: works out the storage path from a public URL and removes the file.
+    async function removeProductImage(url) {
+      if (!url) return;
+      const marker = '/' + IMAGE_BUCKET + '/';
+      const i = url.indexOf(marker);
+      if (i === -1) return;
+      const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+      await supabase.storage.from(IMAGE_BUCKET).remove([path]);
     }
 
-    function cardsHtml(list) {
-      return list.map((p) => {
-        const id = escapeHtml(p.id);
-        const stock = Number(p.stock ?? 0);
-        const out = stock <= 0;
-        const media = p.image_url
-          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
-          : '<div class="img-ph">Photo coming soon</div>';
-        const badge = p.badge || p.category;
-        return `
-          <div class="card">
-            ${media}
-            <div class="card-body">
-              ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ''}
-              <h3>${escapeHtml(p.title)}</h3>
-              ${p.subtitle ? `<div class="subtitle">${escapeHtml(p.subtitle)}</div>` : ''}
-              ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : '<div class="desc"></div>'}
-              <div class="stock-note ${!out && stock <= 5 ? 'low' : ''}">${out ? 'Currently sold out' : (stock <= 5 ? 'Only ' + stock + ' left' : 'In stock')}</div>
-              <div class="price-row">
-                <div class="price-box">
-                  <div class="price-main">
-                    ${Number(p.mrp) > Number(p.price) ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
-                    <span class="price">₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
-                  </div>
-                  ${Number(p.mrp) > Number(p.price) ? `<div class="mrp">M.R.P.: <s>₹${Number(p.mrp).toLocaleString('en-IN')}</s></div>` : ''}
-                </div>
-                <div class="qty-controls">
-                  <div class="stepper">
-                    <button type="button" class="qty-minus" aria-label="Decrease quantity" ${out ? 'disabled' : ''}>−</button>
-                    <input type="number" class="qty-input" min="1" max="${Math.max(stock, 1)}" value="1" ${out ? 'disabled' : ''} aria-label="Quantity for ${escapeHtml(p.title)}" />
-                    <button type="button" class="qty-plus" aria-label="Increase quantity" ${out ? 'disabled' : ''}>+</button>
-                  </div>
-                  <button type="button" class="add-btn" data-id="${id}" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add'}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+    const productsById = new Map();
+    let bannerSettings = null;
+
+    function isAuthorizedAdmin(session) {
+      return Boolean(
+        session?.user?.email &&
+        session.user.email.toLowerCase() === ALLOWED_ADMIN_EMAIL
+      );
     }
 
-    // Banner text + image are managed from the admin panel (table: site_settings, row id = 1).
-    // If the table/row is missing, the default banner above stays as it is.
-    async function loadHero() {
-      try {
-        const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
-        if (error || !data) return;
-        if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
-        if (data.hero_subtitle) document.getElementById('hero-subtitle').textContent = data.hero_subtitle;
-        if (data.hero_image_url) {
-          const url = String(data.hero_image_url).replace(/["'()\\\s]/g, encodeURIComponent);
-          const hero = document.getElementById('hero');
-          hero.style.background = 'linear-gradient(rgba(40,18,8,.62), rgba(40,18,8,.62)), url("' + url + '") center/cover no-repeat';
-        }
-      } catch (_) { /* keep default banner */ }
-    }
-
-    async function loadProducts() {
-      grid.innerHTML = '<p class="grid-msg">Loading products...</p>';
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
+    async function loadBanner() {
+      const st = document.getElementById('banner-status');
+      const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
       if (error) {
-        grid.innerHTML = `<p class="grid-msg" style="color:#b91c1c;">Could not load products: ${escapeHtml(error.message)}</p>`;
+        st.style.color = '#b91c1c';
+        st.textContent = 'Could not load banner settings: ' + error.message +
+          ' — create the table first (SQL in the instructions).';
         return;
       }
-      products = data || [];
-      renderCategories();
-      renderProducts();
-      renderSnacks();
-      renderTop();
+      bannerSettings = data || null;
+      document.getElementById('b-title').value = (data && data.hero_title) || '';
+      document.getElementById('b-subtitle').value = (data && data.hero_subtitle) || '';
+      const cur = document.getElementById('b-current-img');
+      const has = Boolean(data && data.hero_image_url);
+      if (has) { cur.src = data.hero_image_url; cur.hidden = false; } else { cur.removeAttribute('src'); cur.hidden = true; }
+      document.getElementById('b-remove-row').hidden = !has;
+      document.getElementById('b-remove-img').checked = false;
     }
 
-    function onGridClick(e) {
-      const step = e.target.closest('.qty-minus, .qty-plus');
-      if (step) {
-        const input = step.closest('.stepper').querySelector('.qty-input');
-        const max = parseInt(input.max, 10) || 1;
-        let v = parseInt(input.value, 10) || 1;
-        v += step.classList.contains('qty-plus') ? 1 : -1;
-        input.value = Math.min(max, Math.max(1, v));
+    // ---------- Category manager ----------
+    let categories = [];
+    let latestProducts = [];
+    let editingCatId = null;
+    let expandedCatId = null;
+    const catKey = (c) => String(c || '').trim().toLowerCase();
+    const catTbody = document.getElementById('cat-tbody');
+    const catStatus = document.getElementById('cat-status');
+
+    function catMsg(msg, ok) {
+      catStatus.style.color = ok ? '#15803d' : '#b91c1c';
+      catStatus.textContent = msg;
+    }
+
+    function fillCategorySelects() {
+      for (const id of ['category', 'e-category']) {
+        const sel = document.getElementById(id);
+        const keep = sel.value;
+        sel.innerHTML = '<option value="">— No category —</option>' +
+          categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+        sel.value = keep;
+      }
+    }
+
+    function setCategoryValue(sel, val) {
+      const v = String(val || '').trim();
+      if (v && ![...sel.options].some(o => catKey(o.value) === catKey(v))) sel.add(new Option(v, v));
+      const match = [...sel.options].find(o => catKey(o.value) === catKey(v));
+      sel.value = match ? match.value : '';
+    }
+
+    function renderCategoryTable() {
+      if (!categories.length) {
+        catTbody.innerHTML = '<tr><td colspan="4">No categories yet. Add your first one above.</td></tr>';
         return;
       }
-      const btn = e.target.closest('.add-btn');
-      if (!btn || btn.disabled) return;
-
-      const qtyInput = btn.closest('.card').querySelector('.qty-input');
-      const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-      if (addToCart(btn.dataset.id, qty)) qtyInput.value = '1';
+      catTbody.innerHTML = categories.map(c => {
+        const count = latestProducts.filter(p => catKey(p.category) === catKey(c.name)).length;
+        const id = escapeHtml(c.id);
+        const pic = c.image_url
+          ? `<img class="thumb" src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.name)}" loading="lazy" />`
+          : '<span style="color:var(--text-muted);">—</span>';
+        if (String(c.id) === String(editingCatId)) {
+          return `<tr>
+            <td>${pic}</td>
+            <td><input type="text" class="cat-edit-input" value="${escapeHtml(c.name)}" maxlength="40" style="margin:0;" aria-label="Category name" /></td>
+            <td>${count}</td>
+            <td><div class="actions">
+              <button type="button" data-cat-save="${id}">Save</button>
+              <button type="button" class="secondary" data-cat-cancel="${id}">Cancel</button>
+            </div></td></tr>`;
+        }
+        const open = String(c.id) === String(expandedCatId);
+        const main = `<tr>
+          <td>${pic}</td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${count}</td>
+          <td><div class="actions">
+            <button type="button" data-cat-addprod="${id}">+ Add product</button>
+            <button type="button" class="secondary" data-cat-toggle="${id}">${open ? 'Hide products' : 'View products'}</button>
+            <button type="button" class="edit" data-cat-rename="${id}">Rename</button>
+            <button type="button" class="secondary" data-cat-image="${id}">${c.image_url ? 'Change picture' : 'Add picture'}</button>
+            <button type="button" class="danger" data-cat-delete="${id}">Delete</button>
+          </div></td></tr>`;
+        if (!open) return main;
+        const inCat = latestProducts.filter(p => catKey(p.category) === catKey(c.name));
+        const list = inCat.length
+          ? '<table><tbody>' + inCat.map(p => `<tr>
+              <td style="width:56px;">${p.image_url ? `<img class="thumb" src="${escapeHtml(p.image_url)}" alt="" loading="lazy" />` : '<span style="color:var(--text-muted);">—</span>'}</td>
+              <td><strong>${escapeHtml(p.title)}</strong></td>
+              <td>₹${Number(p.price || 0)}</td>
+              <td>${stockBadge(p.stock)}</td>
+              <td><button type="button" class="edit" data-edit-id="${escapeHtml(p.id)}">Edit</button></td>
+            </tr>`).join('') + '</tbody></table>'
+          : '<em style="color:var(--text-muted);">No products in this category yet. Use "+ Add product".</em>';
+        return main + `<tr class="cat-products-row"><td colspan="4">${list}</td></tr>`;
+      }).join('');
+      const inp = catTbody.querySelector('.cat-edit-input');
+      if (inp) { inp.focus(); inp.select(); }
     }
-    grid.addEventListener('click', onGridClick);
-    catGrid.addEventListener('click', onGridClick);
-    document.getElementById('cp-close').addEventListener('click', () => {
-      activeCategory = 'all';
-      renderCategories(); renderProducts(); renderSnacks();
+
+    async function loadCategories() {
+      const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true });
+      if (error) {
+        categories = [];
+        catMsg('Could not load categories: ' + error.message + ' — run the categories SQL from the instructions.');
+        fillCategorySelects(); renderCategoryTable();
+        return;
+      }
+      categories = data || [];
+      // Categories already typed on existing products are added to the list automatically.
+      const known = new Set(categories.map(c => catKey(c.name)));
+      const missing = new Map();
+      latestProducts.forEach(p => {
+        const k = catKey(p.category);
+        if (k && !known.has(k) && !missing.has(k)) missing.set(k, String(p.category).trim());
+      });
+      if (missing.size) {
+        const { error: e2 } = await supabase.from('categories').insert([...missing.values()].map(name => ({ name })));
+        if (!e2) {
+          const r = await supabase.from('categories').select('*').order('name', { ascending: true });
+          if (r.data) categories = r.data;
+        }
+      }
+      fillCategorySelects();
+      renderCategoryTable();
+    }
+
+    document.getElementById('cat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('cat-name');
+      const name = input.value.trim().replace(/\s+/g, ' ');
+      if (!name) return;
+      if (categories.some(c => catKey(c.name) === catKey(name))) { catMsg('"' + name + '" already exists.'); return; }
+      const fileInput = document.getElementById('cat-image');
+      const file = fileInput.files && fileInput.files[0];
+      let uploaded = null;
+      try {
+        if (file) { catMsg('Uploading picture...', true); uploaded = await uploadProductImage(file); }
+        const { error } = await supabase.from('categories').insert([{ name, image_url: uploaded ? uploaded.url : null }]);
+        if (error) throw error;
+      } catch (err) {
+        if (uploaded) { try { await removeProductImage(uploaded.url); } catch (_) {} }
+        catMsg('Error: ' + catHint(err));
+        return;
+      }
+      input.value = ''; fileInput.value = '';
+      catMsg('Category "' + name + '" added.', true);
+      await loadCategories();
     });
 
-    // Shared by the product grid, the Top Selling carousel and the quick-view popup.
-    function addToCart(id, qty) {
-      id = String(id);
-      const product = products.find((p) => String(p.id) === id);
-      if (!product) return false;
-      const stock = Number(product.stock ?? 0);
-
-      const existing = cart.find((item) => item.id === id);
-      const inCart = existing ? existing.qty : 0;
-      if (inCart + qty > stock) {
-        alert('Sorry, only ' + stock + ' of "' + product.title + '" in stock' + (inCart ? ' (you already have ' + inCart + ' in your cart).' : '.'));
-        return false;
-      }
-      if (existing) {
-        existing.qty += qty;
-      } else {
-        cart.push({ id, title: product.title, price: Number(product.price || 0), qty });
-      }
-      renderCart();
-      return true;
+    function catHint(err) {
+      let msg = err && err.message ? err.message : String(err);
+      if (/image_url/i.test(msg) && /column/i.test(msg)) msg += ' — run the latest SQL from the instructions (adds the image_url column to categories).';
+      return msg;
     }
 
-    // ---------- Snacks (category tiles) + Top Selling carousels ----------
-    let categoriesData = [];
-    let topIds = [];
+    // Change / add the picture of an existing category
+    let pictureCatId = null;
+    const catImageChange = document.getElementById('cat-image-change');
+    catImageChange.addEventListener('change', async () => {
+      const file = catImageChange.files && catImageChange.files[0];
+      const cat = categories.find(c => String(c.id) === String(pictureCatId));
+      catImageChange.value = '';
+      if (!file || !cat) return;
+      let uploaded = null;
+      try {
+        catMsg('Uploading picture...', true);
+        uploaded = await uploadProductImage(file);
+        const { error } = await supabase.from('categories').update({ image_url: uploaded.url }).eq('id', cat.id);
+        if (error) throw error;
+        if (cat.image_url) { try { await removeProductImage(cat.image_url); } catch (_) {} }
+      } catch (err) {
+        if (uploaded) { try { await removeProductImage(uploaded.url); } catch (_) {} }
+        catMsg('Error: ' + catHint(err));
+        return;
+      }
+      catMsg('Picture updated for "' + cat.name + '".', true);
+      await loadCategories();
+    });
 
-    function toast(msg) {
+    async function saveCategoryRename(id) {
+      const cat = categories.find(c => String(c.id) === String(id));
+      const input = catTbody.querySelector('.cat-edit-input');
+      if (!cat || !input) return;
+      const newName = input.value.trim().replace(/\s+/g, ' ');
+      if (!newName) { catMsg('Category name cannot be empty.'); return; }
+      if (newName === cat.name) { editingCatId = null; renderCategoryTable(); return; }
+
+      const affected = latestProducts.filter(p => catKey(p.category) === catKey(cat.name)).map(p => p.id);
+      const other = categories.find(c => String(c.id) !== String(id) && catKey(c.name) === catKey(newName));
+      try {
+        if (other) {
+          if (!confirm('"' + other.name + '" already exists. Merge "' + cat.name + '" into it? ' + affected.length + ' product(s) will move to "' + other.name + '".')) return;
+          if (affected.length) {
+            const { error } = await supabase.from('products').update({ category: other.name }).in('id', affected);
+            if (error) throw error;
+          }
+          const { error } = await supabase.from('categories').delete().eq('id', cat.id);
+          if (error) throw error;
+          if (cat.image_url) { try { await removeProductImage(cat.image_url); } catch (_) {} }
+        } else {
+          const { error } = await supabase.from('categories').update({ name: newName }).eq('id', cat.id);
+          if (error) throw error;
+          if (affected.length) {
+            const { error: e2 } = await supabase.from('products').update({ category: newName }).in('id', affected);
+            if (e2) throw e2;
+          }
+        }
+      } catch (err) { catMsg('Error: ' + (err && err.message ? err.message : err)); return; }
+      editingCatId = null;
+      catMsg(other ? 'Merged into "' + other.name + '".' : 'Renamed to "' + newName + '" (' + affected.length + ' product(s) updated).', true);
+      await loadDashboardData();
+    }
+
+    async function deleteCategory(id) {
+      const cat = categories.find(c => String(c.id) === String(id));
+      if (!cat) return;
+      const affected = latestProducts.filter(p => catKey(p.category) === catKey(cat.name)).map(p => p.id);
+      const msg = affected.length
+        ? 'Delete "' + cat.name + '"? ' + affected.length + ' product(s) will become "No category".'
+        : 'Delete "' + cat.name + '"?';
+      if (!confirm(msg)) return;
+      try {
+        if (affected.length) {
+          const { error } = await supabase.from('products').update({ category: null }).in('id', affected);
+          if (error) throw error;
+        }
+        const { error } = await supabase.from('categories').delete().eq('id', cat.id);
+        if (error) throw error;
+        if (cat.image_url) { try { await removeProductImage(cat.image_url); } catch (_) {} }
+      } catch (err) { catMsg('Error: ' + (err && err.message ? err.message : err)); return; }
+      catMsg('Category "' + cat.name + '" deleted.', true);
+      await loadDashboardData();
+    }
+
+    catTbody.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.catRename) { editingCatId = b.dataset.catRename; renderCategoryTable(); }
+      else if (b.dataset.catCancel) { editingCatId = null; renderCategoryTable(); }
+      else if (b.dataset.catSave) { saveCategoryRename(b.dataset.catSave); }
+      else if (b.dataset.catDelete) { deleteCategory(b.dataset.catDelete); }
+      else if (b.dataset.catImage) { pictureCatId = b.dataset.catImage; catImageChange.click(); }
+      else if (b.dataset.catToggle) {
+        expandedCatId = String(expandedCatId) === b.dataset.catToggle ? null : b.dataset.catToggle;
+        renderCategoryTable();
+      }
+      else if (b.dataset.editId) { openEdit(b.dataset.editId); }
+      else if (b.dataset.catAddprod) {
+        const cat = categories.find(c => String(c.id) === b.dataset.catAddprod);
+        if (!cat) return;
+        setCategoryValue(document.getElementById('category'), cat.name);
+        productStatus.style.color = '#15803d';
+        productStatus.textContent = 'Adding a product to "' + cat.name + '" — fill in the details below.';
+        document.getElementById('product-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('title').focus({ preventScroll: true });
+      }
+    });
+    catTbody.addEventListener('keydown', (e) => {
+      if (!e.target.classList.contains('cat-edit-input')) return;
+      if (e.key === 'Enter') { e.preventDefault(); saveCategoryRename(editingCatId); }
+      if (e.key === 'Escape') { editingCatId = null; renderCategoryTable(); }
+    });
+
+    function fmtWeight(g) {
+      const n = Number(g);
+      if (!n || n <= 0) return '';
+      return n >= 1000 ? (Math.round(n / 10) / 100) + ' kg' : n + ' g';
+    }
+
+    function adminToast(msg) {
       const t = document.createElement('div');
       t.className = 'toast'; t.textContent = msg;
       document.body.appendChild(t);
-      setTimeout(() => t.remove(), 1800);
+      setTimeout(() => t.remove(), 6000);
+    }
+    let lastOrderCount = null;
+
+    const LOW_STOCK = 5;
+    function stockBadge(stock) {
+      const n = Number(stock ?? 0);
+      if (n <= 0) return '<span class="stock-badge stock-out">Out of stock</span>';
+      if (n <= LOW_STOCK) return `<span class="stock-badge stock-low">${n} left — low</span>`;
+      return `<span class="stock-badge stock-ok">${n} in stock</span>`;
     }
 
-    const WL_KEY = 'nov_wishlist';
-    function wlGet() { try { return new Set(JSON.parse(localStorage.getItem(WL_KEY) || '[]')); } catch (_) { return new Set(); } }
-    function wlSave(set) { try { localStorage.setItem(WL_KEY, JSON.stringify([...set])); } catch (_) {} }
-
-    function updateArrows(root) {
-      const track = root.querySelector('.track');
-      const prev = root.querySelector('.prev');
-      const next = root.querySelector('.next');
-      prev.hidden = next.hidden = track.scrollWidth <= track.clientWidth + 2; // nothing to scroll
-      prev.disabled = track.scrollLeft <= 2;
-      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
-    }
-    document.querySelectorAll('[data-carousel]').forEach((root) => {
-      const track = root.querySelector('.track');
-      root.querySelector('.prev').addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * 0.85, behavior: 'smooth' }));
-      root.querySelector('.next').addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.85, behavior: 'smooth' }));
-      track.addEventListener('scroll', () => updateArrows(root), { passive: true });
-    });
-    window.addEventListener('resize', () => document.querySelectorAll('[data-carousel]').forEach(updateArrows));
-
-    function renderSnacks() {
-      const section = document.getElementById('snacks-section');
-      const track = document.getElementById('cat-track');
-      const used = new Map();
-      products.forEach((p) => { const k = catKey(p.category); if (k && !used.has(k)) used.set(k, String(p.category).trim()); });
-      const tiles = [];
-      categoriesData.forEach((c) => {
-        const k = catKey(c.name);
-        if (used.has(k)) { tiles.push({ key: k, name: c.name, image: c.image_url }); used.delete(k); }
-      });
-      used.forEach((name, k) => tiles.push({ key: k, name, image: null }));
-      if (!tiles.length) { section.hidden = true; return; }
-      section.hidden = false;
-      track.innerHTML = tiles.map((t) => `
-        <button type="button" class="cat-tile ${t.key === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(t.key)}" aria-label="${escapeHtml(t.name)}">
-          <div class="cat-img">${t.image ? `<img src="${escapeHtml(t.image)}" alt="" loading="lazy" />` : escapeHtml(t.name.charAt(0).toUpperCase())}</div>
-          <div class="cat-name">${escapeHtml(t.name)}</div>
-        </button>`).join('');
-      updateArrows(section);
+    function renderStockAlerts(products) {
+      const out = products.filter(p => Number(p.stock ?? 0) <= 0);
+      const low = products.filter(p => { const n = Number(p.stock ?? 0); return n > 0 && n <= LOW_STOCK; });
+      document.getElementById('metric-out').textContent = out.length;
+      document.getElementById('metric-low').textContent = low.length;
+      let html = '';
+      if (out.length) html += `<div class="alert-box alert-out"><strong>⚠ Out of stock on the shop (${out.length}):</strong> ${out.map(p => escapeHtml(p.title)).join(', ')}. Customers cannot buy these until you add stock.</div>`;
+      if (low.length) html += `<div class="alert-box alert-low"><strong>Low stock (${low.length}):</strong> ${low.map(p => escapeHtml(p.title) + ' (' + Number(p.stock) + ' left)').join(', ')}.</div>`;
+      document.getElementById('stock-alerts').innerHTML = html;
     }
 
-    document.getElementById('cat-track').addEventListener('click', (e) => {
-      const b = e.target.closest('.cat-tile');
-      if (!b) return;
-      activeCategory = activeCategory === b.dataset.cat ? 'all' : b.dataset.cat;
-      renderCategories(); renderProducts(); renderSnacks();
-      if (activeCategory !== 'all') document.getElementById('cat-products').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-
-    function topProducts() {
-      const byId = new Map(products.map((p) => [String(p.id), p]));
-      const out = [];
-      const seen = new Set();
-      const push = (p) => { if (p && !seen.has(String(p.id))) { seen.add(String(p.id)); out.push(p); } };
-      products.filter((p) => p.is_top_selling).forEach(push);   // pinned in the admin
-      topIds.forEach((id) => push(byId.get(id)));               // best sellers by real orders
-      return out.slice(0, 10);
-    }
-
-    function renderTop() {
-      const section = document.getElementById('top-section');
-      const track = document.getElementById('top-track');
-      const list = topProducts();
-      if (!list.length) { section.hidden = true; return; }
-      section.hidden = false;
-      const wl = wlGet();
-      track.innerHTML = list.map((p) => {
-        const id = escapeHtml(p.id);
-        const stock = Number(p.stock ?? 0);
-        const out = stock <= 0;
-        const hasMrp = Number(p.mrp) > Number(p.price);
-        const media = p.image_url
-          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
-          : '<div class="img-ph">Photo coming soon</div>';
-        return `
-          <div class="mini" data-id="${id}">
-            <div class="mini-media">
-              ${media}
-              <div class="mini-bar">
-                <button type="button" class="mini-cart" aria-label="Add to cart" ${out ? 'disabled' : ''}>&#128722;</button>
-                <button type="button" class="mini-heart ${wl.has(String(p.id)) ? 'on' : ''}" aria-label="Save to favourites">${wl.has(String(p.id)) ? '&#9829;' : '&#9825;'}</button>
-                <button type="button" class="mini-eye" aria-label="Quick view">&#128065;</button>
-              </div>
-            </div>
-            <div class="mini-body">
-              <div class="mini-title">${escapeHtml(p.title)}</div>
-              <div class="mini-price">
-                ${hasMrp ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
-                <span>₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
-                ${hasMrp ? `<s>₹${Number(p.mrp).toLocaleString('en-IN')}</s>` : ''}
-              </div>
-              <button type="button" class="mini-add" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add to cart'}</button>
-            </div>
-          </div>`;
-      }).join('');
-      updateArrows(section);
-    }
-
-    document.getElementById('top-track').addEventListener('click', (e) => {
-      const card = e.target.closest('.mini');
-      if (!card) return;
-      const id = card.dataset.id;
-      if (e.target.closest('.mini-add') || e.target.closest('.mini-cart')) {
-        if (addToCart(id, 1)) toast('Added to cart');
-      } else if (e.target.closest('.mini-heart')) {
-        const wl = wlGet();
-        const btn = e.target.closest('.mini-heart');
-        if (wl.has(id)) { wl.delete(id); btn.classList.remove('on'); btn.innerHTML = '&#9825;'; toast('Removed from favourites'); }
-        else { wl.add(id); btn.classList.add('on'); btn.innerHTML = '&#9829;'; toast('Saved to favourites'); }
-        wlSave(wl);
-      } else if (e.target.closest('.mini-eye')) {
-        openQuickView(id);
+    async function loadBestSellers(products) {
+      const body = document.getElementById('best-tbody');
+      const note = document.getElementById('best-note');
+      const { data: items, error } = await supabase.from('order_items').select('order_id, product_id, title, qty, unit_price');
+      if (error) {
+        body.innerHTML = '<tr><td colspan="6" style="color:#b91c1c;">Could not load sales: ' + escapeHtml(error.message) + '</td></tr>';
+        note.textContent = 'Run the order_items SQL from the instructions to enable this table.';
+        document.getElementById('metric-top').textContent = '—';
+        return;
       }
-    });
-
-    const qv = document.getElementById('qv');
-    function openQuickView(id) {
-      const p = products.find((x) => String(x.id) === String(id));
-      if (!p) return;
-      const stock = Number(p.stock ?? 0);
-      const hasMrp = Number(p.mrp) > Number(p.price);
-      document.getElementById('qv-body').innerHTML = `
-        <div>${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" />` : '<div class="img-ph">Photo coming soon</div>'}</div>
-        <div class="qv-info">
-          ${p.category ? `<span class="badge">${escapeHtml(p.category)}</span>` : ''}
-          <h3>${escapeHtml(p.title)}</h3>
-          ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
-          <div class="mini-price" style="font-size:1.2rem;margin-bottom:.5rem;">
-            ${hasMrp ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
-            <span>₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
-            ${hasMrp ? `<s>₹${Number(p.mrp).toLocaleString('en-IN')}</s>` : ''}
-          </div>
-          <div class="stock-note ${stock > 0 && stock <= 5 ? 'low' : ''}">${stock <= 0 ? 'Currently sold out' : (stock <= 5 ? 'Only ' + stock + ' left' : 'In stock')}</div>
-          <button type="button" class="add-btn" id="qv-add" ${stock <= 0 ? 'disabled' : ''} style="width:100%;padding:.7rem;">${stock <= 0 ? 'Sold out' : 'Add to cart'}</button>
-        </div>`;
-      qv.hidden = false;
-      const add = document.getElementById('qv-add');
-      add.addEventListener('click', () => { if (addToCart(p.id, 1)) { toast('Added to cart'); qv.hidden = true; } });
-    }
-    document.getElementById('qv-close').addEventListener('click', () => { qv.hidden = true; });
-    qv.addEventListener('click', (e) => { if (e.target === qv) qv.hidden = true; });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') qv.hidden = true; });
-
-    async function loadExtras() {
-      try {
-        const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true });
-        if (!error && data) categoriesData = data;
-      } catch (_) {}
-      try {
-        const { data, error } = await supabase.rpc('top_selling_products', { p_limit: 10 });
-        if (!error && Array.isArray(data)) topIds = data.map((r) => String(r.product_id));
-      } catch (_) {}
-      renderSnacks();
-      renderTop();
+      const byProduct = new Map();
+      (items || []).forEach(it => {
+        const key = String(it.product_id);
+        const prod = products.find(p => String(p.id) === key);
+        const row = byProduct.get(key) || { title: (prod && prod.title) || it.title || 'Deleted product', units: 0, orders: new Set(), revenue: 0 };
+        row.units += Number(it.qty || 0);
+        row.orders.add(it.order_id);
+        row.revenue += Number(it.qty || 0) * Number(it.unit_price || 0);
+        byProduct.set(key, row);
+      });
+      const ranked = [...byProduct.values()].sort((a, b) => b.units - a.units);
+      if (!ranked.length) {
+        body.innerHTML = '<tr><td colspan="6">No sales recorded yet. Sales are counted from new orders after the update.</td></tr>';
+        document.getElementById('metric-top').textContent = '—';
+        note.textContent = '';
+        return;
+      }
+      const totalUnits = ranked.reduce((s, r) => s + r.units, 0);
+      document.getElementById('metric-top').textContent = ranked[0].title + ' (' + ranked[0].units + ' sold)';
+      body.innerHTML = ranked.slice(0, 10).map((r, i) => `
+        <tr>
+          <td><span class="rank">${i + 1}</span></td>
+          <td><strong>${escapeHtml(r.title)}</strong></td>
+          <td>${r.units}</td>
+          <td>${r.orders.size}</td>
+          <td>₹${r.revenue.toFixed(2)}</td>
+          <td><div class="bar" style="width:${Math.max(4, Math.round(r.units / totalUnits * 100))}%"></div></td>
+        </tr>`).join('');
+      note.textContent = 'Counted from orders placed through the shop after the sales-tracking update.';
     }
 
-    function renderCart() {
-      const cartContainer = document.getElementById('cart-items');
-      const countEl = document.getElementById('cart-count');
-      const headerTotalEl = document.getElementById('header-total');
-      const checkoutTotalEl = document.getElementById('checkout-total');
+    async function loadDashboardData(opts = {}) {
+      if (!opts.quiet) loadBanner();
+      // Fetch products
+      const { data: products, error: prodErr } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
-      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      if (prodErr) {
+        document.getElementById('products-tbody').innerHTML =
+          `<tr><td colspan="7" style="color:#b91c1c;">Error loading products: ${escapeHtml(prodErr.message)}</td></tr>`;
+      } else if (products) {
+        document.getElementById('metric-products').textContent = products.length;
+        productsById.clear();
+        products.forEach(p => productsById.set(String(p.id), p));
+        renderStockAlerts(products);
+        loadBestSellers(products);
+        latestProducts = products;
+        loadCategories();
+        document.getElementById('products-tbody').innerHTML = products.length
+          ? products.map(p => `
+              <tr>
+                <td>${p.image_url
+                  ? `<img class="thumb" src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
+                  : '<span style="color:var(--text-muted);">—</span>'}</td>
+                <td><strong>${escapeHtml(p.title)}</strong>${p.weight_grams ? ` <small style="color:var(--text-muted);">· ${fmtWeight(p.weight_grams)}</small>` : ''}${p.is_top_selling ? ' <span class="badge" style="background:#fef3c7;color:#92400e;">★ Top</span>' : ''}${p.description ? `<span class="desc" title="${escapeHtml(p.description)}">${escapeHtml(p.description)}</span>` : ''}</td>
+                <td>${escapeHtml(p.category || '-')}</td>
+                <td>₹${Number(p.price || 0)}${Number(p.mrp) > Number(p.price) ? `<br><small style="color:var(--text-muted);text-decoration:line-through;">₹${Number(p.mrp)}</small>` : ''}</td>
+                <td>${stockBadge(p.stock)}</td>
+                <td><span class="badge">${p.is_active ? 'Active' : 'Hidden'}</span></td>
+                <td><div class="actions">
+                  <button class="edit" type="button" data-edit-id="${escapeHtml(p.id)}">Edit</button>
+                  <button class="danger" type="button" data-delete-id="${escapeHtml(p.id)}" data-image-url="${escapeHtml(p.image_url || '')}">Delete</button>
+                </div></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="7">No products yet. Add your first product above.</td></tr>';
+      }
 
-      countEl.textContent = totalQty;
-      headerTotalEl.textContent = totalAmount;
-      checkoutTotalEl.textContent = totalAmount;
+      // Items per order (for the Items column)
+      const itemsByOrder = new Map();
+      const weightByOrder = new Map();
+      let totalWeightSold = 0;
+      let weightKnown = false;
+      {
+        let r = await supabase.from('order_items').select('order_id, product_id, title, qty, unit_weight_grams');
+        if (r.error) r = await supabase.from('order_items').select('order_id, product_id, title, qty');
+        (r.data || []).forEach(it => {
+          const k = String(it.order_id);
+          (itemsByOrder.get(k) || itemsByOrder.set(k, []).get(k)).push(it.title + ' × ' + it.qty);
+          const prod = productsById.get(String(it.product_id));
+          const unit = it.unit_weight_grams ?? (prod ? prod.weight_grams : null);
+          const w = weightByOrder.get(k) || { grams: 0, missing: 0 };
+          if (unit != null && Number(unit) > 0) {
+            const g = Number(unit) * Number(it.qty || 0);
+            w.grams += g; totalWeightSold += g; weightKnown = true;
+          } else { w.missing++; }
+          weightByOrder.set(k, w);
+        });
+      }
 
-      if (cart.length === 0) {
-        cartContainer.innerHTML = '<p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>';
+      // Fetch orders & payment statuses
+      const { data: orders, error: ordErr } = await supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (ordErr) {
+        document.getElementById('orders-tbody').innerHTML =
+          `<tr><td colspan="10" style="color:#b91c1c;">Error loading orders: ${escapeHtml(ordErr.message)}</td></tr>`;
+      } else if (orders) {
+        document.getElementById('metric-orders').textContent = orders.length;
+        document.getElementById('metric-weight').textContent = weightKnown ? fmtWeight(totalWeightSold) : '—';
+        if (lastOrderCount !== null && orders.length > lastOrderCount) adminToast('New order received! (' + (orders.length - lastOrderCount) + ')');
+        lastOrderCount = orders.length;
+
+        const paidRevenue = orders
+          .filter(o => (o.payment_status || o.status || '').toLowerCase() === 'paid')
+          .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+        document.getElementById('metric-revenue').textContent = '₹' + paidRevenue.toFixed(2);
+
+        document.getElementById('orders-tbody').innerHTML = orders.length
+          ? orders.map(o => {
+              const payStatus = (o.payment_status || o.status || 'pending').toLowerCase();
+              const badgeClass = payStatus === 'paid' ? 'badge paid' : 'badge pending';
+              return `
+                <tr>
+                  <td>${escapeHtml(new Date(o.created_at).toLocaleString())}</td>
+                  <td>${escapeHtml(o.customer_name)}</td>
+                  <td>${escapeHtml(o.email)}</td>
+                  <td>${escapeHtml(o.phone || '-')}</td>
+                  <td style="min-width:180px;max-width:260px;white-space:normal;">${escapeHtml(o.delivery_address || '—')}</td>
+                  <td class="items-cell">${escapeHtml((itemsByOrder.get(String(o.id)) || []).join(', ') || '—')}</td>
+                  <td>${(() => { const w = weightByOrder.get(String(o.id)); return w && w.grams > 0 ? '<strong>' + fmtWeight(w.grams) + '</strong>' + (w.missing ? ' <small style="color:var(--text-muted);">(partial)</small>' : '') : '—'; })()}</td>
+                  <td><strong>₹${Number(o.total_amount || 0)}</strong></td>
+                  <td class="mono">${escapeHtml(o.payment_id || '—')}</td>
+                  <td><span class="${badgeClass}">${escapeHtml(payStatus.toUpperCase())}</span></td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="10">No customer orders yet.</td></tr>';
+      }
+    }
+
+    async function syncSession() {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (session && !isAuthorizedAdmin(session)) {
+        await supabase.auth.signOut();
+        loginView.style.display = 'flex';
+        dashboardView.style.display = 'none';
+        loginStatus.textContent = 'Access denied: only chikkihouse527@gmail.com is allowed.';
         return;
       }
 
-      cartContainer.innerHTML = cart
-        .map(
-          (item, index) => `
-          <div class="cart-item">
-            <span><strong>${escapeHtml(item.title)}</strong>
-              <span class="cart-qty">
-                <button type="button" class="cart-minus" data-index="${index}" aria-label="Decrease quantity">−</button>
-                <span>${item.qty}</span>
-                <button type="button" class="cart-plus" data-index="${index}" aria-label="Increase quantity">+</button>
-              </span></span>
-            <span>
-              ₹${item.price * item.qty}
-              <button type="button" class="remove-btn" data-index="${index}">Remove</button>
-            </span>
-          </div>
-        `
-        )
-        .join('');
+      if (isAuthorizedAdmin(session)) {
+        loginView.style.display = 'none';
+        dashboardView.style.display = 'block';
+        document.getElementById('signed-in-as').textContent = 'Signed in as ' + session.user.email;
+        await loadDashboardData();
+      } else {
+        loginView.style.display = 'flex';
+        dashboardView.style.display = 'none';
+      }
     }
 
-    document.getElementById('cart-items').addEventListener('click', (e) => {
-      const t = e.target.closest('button');
-      if (!t) return;
-      const idx = parseInt(t.dataset.index, 10);
-      const item = cart[idx];
-      if (!item) return;
-      if (t.classList.contains('remove-btn')) {
-        cart.splice(idx, 1);
-      } else if (t.classList.contains('cart-minus')) {
-        item.qty -= 1;
-        if (item.qty <= 0) cart.splice(idx, 1);
-      } else if (t.classList.contains('cart-plus')) {
-        const prod = products.find((p) => String(p.id) === item.id);
-        const stock = Number(prod ? prod.stock : 0);
-        if (item.qty + 1 > stock) { alert('Sorry, only ' + stock + ' of "' + item.title + '" in stock.'); return; }
-        item.qty += 1;
-      } else { return; }
-      renderCart();
-    });
-
-    const form = document.getElementById('lead-form');
-    form.addEventListener('submit', async (e) => {
+    // Handle Login
+    loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      loginStatus.textContent = 'Signing in...';
 
-      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      if (totalAmount <= 0) {
-        alert('Please add at least one product to your cart before paying.');
+      const email = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+
+      if (email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) {
+        loginStatus.textContent = 'Access denied: only chikkihouse527@gmail.com can log in.';
         return;
       }
 
-      if (!window.Razorpay) {
-        alert('Razorpay Checkout script did not load. Check <head>.');
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        loginStatus.textContent = 'Login failed: ' + error.message;
         return;
       }
 
-      const chargeRupees = TEST_AMOUNT_RUPEES ?? totalAmount;
-      const payBtn = form.querySelector('.pay-btn');
-      const idleLabel = payBtn.textContent;
-      const resetBtn = () => { payBtn.disabled = false; payBtn.textContent = idleLabel; };
-      payBtn.disabled = true;
-      payBtn.textContent = 'Opening payment...';
+      if (!isAuthorizedAdmin({ user: data.user })) {
+        await supabase.auth.signOut();
+        loginStatus.textContent = 'Access denied: unauthorized account.';
+        return;
+      }
 
-      const customer_name = document.getElementById('name').value.trim();
-      const email = document.getElementById('email').value.trim();
-      const phone = document.getElementById('phone').value.trim();
-      const address = document.getElementById('address').value.trim();
-
-      // Snapshot of what was bought (the cart is cleared after payment).
-      const orderItems = cart.map((i) => ({ product_id: i.id, title: i.title, qty: i.qty, price: i.price }));
-
-      const options = {
-        key: RAZORPAY_KEY_ID,
-        amount: chargeRupees * 100, // paise
-        currency: 'INR',
-        name: 'Namma Ooru Vibe',
-        description: 'Traditional Sweets Order',
-        prefill: {
-          name: customer_name,
-          email: email,
-          contact: phone
-        },
-        handler: async function (response) {
-          const orderRow = {
-            customer_name,
-            email,
-            phone,
-            total_amount: chargeRupees,
-            status: 'paid',
-            payment_id: response.razorpay_payment_id,
-            payment_status: 'paid'
-          };
-          // Preferred: one call saves the order + items and reduces stock (needs the record_order SQL).
-          let { error } = await supabase.rpc('record_order', {
-            p_order: { ...orderRow, delivery_address: address },
-            p_items: orderItems
-          });
-          // Fallback if that SQL hasn't been run yet: save the paid order the old way so it is never lost.
-          if (error && /record_order|function|schema cache/i.test(error.message || '')) {
-            ({ error } = await supabase.from('orders').insert([{ ...orderRow, delivery_address: address }]));
-            if (error && /delivery_address/i.test(error.message || '')) {
-              ({ error } = await supabase.from('orders').insert([orderRow]));
-            }
-          }
-
-          if (error) {
-            resetBtn();
-            alert('Payment succeeded (ID: ' + response.razorpay_payment_id + '), but saving order failed: ' + error.message);
-            return;
-          }
-
-          cart = [];
-          renderCart();
-          form.reset();
-          resetBtn();
-          alert('Payment successful! Order saved to Namma Ooru Vibe.');
-          loadProducts(); // refresh stock levels
-        },
-        modal: { ondismiss: resetBtn },
-        theme: {
-          color: '#4a2511'
-        }
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', (r) => {
-        resetBtn();
-        alert('Payment failed: ' + ((r && r.error && r.error.description) || 'please try again.'));
-      });
-      rzp.open();
+      loginStatus.textContent = '';
+      await syncSession();
     });
 
-    loadHero();
-    loadExtras();
-    loadProducts();
+    // Handle Refresh & Logout
+    refreshBtn.addEventListener('click', () => loadDashboardData());
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      await syncSession();
+    });
+
+    // Live preview of the chosen image
+    const imageInput = document.getElementById('image');
+    const imagePreview = document.getElementById('image-preview');
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files && imageInput.files[0];
+      if (imagePreview.dataset.url) URL.revokeObjectURL(imagePreview.dataset.url);
+      if (!file) { imagePreview.hidden = true; imagePreview.removeAttribute('src'); delete imagePreview.dataset.url; return; }
+      const url = URL.createObjectURL(file);
+      imagePreview.dataset.url = url;
+      imagePreview.src = url;
+      imagePreview.hidden = false;
+    });
+
+    // Handle Add Product
+    productForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('product-submit');
+      const file = imageInput.files && imageInput.files[0];
+
+      productStatus.style.color = '';
+      productStatus.textContent = file ? 'Uploading image...' : 'Saving...';
+      submitBtn.disabled = true;
+
+      let uploaded = null;
+      try {
+        if (file) uploaded = await uploadProductImage(file);
+
+        productStatus.textContent = 'Saving...';
+        const { error } = await supabase.from('products').insert([{
+          title: document.getElementById('title').value.trim(),
+          category: document.getElementById('category').value.trim() || null,
+          price: Number(document.getElementById('price').value),
+          stock: Number(document.getElementById('stock').value),
+          mrp: document.getElementById('mrp').value ? Number(document.getElementById('mrp').value) : null,
+          weight_grams: document.getElementById('weight').value ? Number(document.getElementById('weight').value) : null,
+          is_top_selling: document.getElementById('is-top').checked,
+          description: document.getElementById('description').value.trim() || null,
+          image_url: uploaded ? uploaded.url : null,
+          is_active: true
+        }]);
+        if (error) throw error;
+      } catch (err) {
+        // Don't leave an orphaned photo behind if the product row failed to save.
+        if (uploaded) { try { await removeProductImage(uploaded.url); } catch (_) {} }
+        productStatus.style.color = '#b91c1c';
+        let msg = err && err.message ? err.message : String(err);
+        if (/(description|mrp|is_top_selling|image_url|weight_grams)/i.test(msg) && /column/i.test(msg)) {
+          msg += ' — run the latest SQL from the instructions (adds the missing column).';
+        }
+        productStatus.textContent = 'Error: ' + msg;
+        submitBtn.disabled = false;
+        return;
+      }
+
+      productForm.reset();
+      imageInput.dispatchEvent(new Event('change'));
+      productStatus.style.color = '#15803d';
+      productStatus.textContent = 'Product saved and live on storefront!';
+      submitBtn.disabled = false;
+      await loadDashboardData();
+    });
+
+    // Handle Delete Product
+    document.getElementById('products-tbody').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) { openEdit(editBtn.getAttribute('data-edit-id')); return; }
+      const btn = e.target.closest('[data-delete-id]');
+      if (!btn) return;
+      if (!confirm('Delete this product from the storefront?')) return;
+
+      const id = btn.getAttribute('data-delete-id');
+      const imageUrl = btn.getAttribute('data-image-url');
+      const { error } = await supabase.from('products').delete().eq('id', id);
+      if (error) {
+        alert('Could not delete product: ' + error.message);
+        return;
+      }
+      try { await removeProductImage(imageUrl); } catch (_) {}
+      await loadDashboardData();
+    });
+
+    // ---------- Storefront banner ----------
+    const bImage = document.getElementById('b-image');
+    const bPreview = document.getElementById('b-preview');
+    bImage.addEventListener('change', () => {
+      const file = bImage.files && bImage.files[0];
+      if (bPreview.dataset.url) { URL.revokeObjectURL(bPreview.dataset.url); delete bPreview.dataset.url; }
+      if (!file) { bPreview.hidden = true; bPreview.removeAttribute('src'); return; }
+      const url = URL.createObjectURL(file);
+      bPreview.dataset.url = url; bPreview.src = url; bPreview.hidden = false;
+      document.getElementById('b-remove-img').checked = false;
+    });
+
+    document.getElementById('banner-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const st = document.getElementById('banner-status');
+      const btn = document.getElementById('b-save');
+      const file = bImage.files && bImage.files[0];
+      const removeOld = document.getElementById('b-remove-img').checked;
+      const oldUrl = bannerSettings && bannerSettings.hero_image_url || null;
+
+      st.style.color = ''; st.textContent = file ? 'Uploading image...' : 'Saving...';
+      btn.disabled = true;
+
+      let uploaded = null;
+      try {
+        if (file) uploaded = await uploadProductImage(file);
+        let newUrl = oldUrl;
+        if (uploaded) newUrl = uploaded.url; else if (removeOld) newUrl = null;
+
+        st.textContent = 'Saving...';
+        const { error } = await supabase.from('site_settings').upsert({
+          id: 1,
+          hero_title: document.getElementById('b-title').value.trim() || null,
+          hero_subtitle: document.getElementById('b-subtitle').value.trim() || null,
+          hero_image_url: newUrl,
+          updated_at: new Date().toISOString()
+        });
+        if (error) throw error;
+        if (oldUrl && newUrl !== oldUrl) { try { await removeProductImage(oldUrl); } catch (_) {} }
+      } catch (err) {
+        if (uploaded) { try { await removeProductImage(uploaded.url); } catch (_) {} }
+        st.style.color = '#b91c1c';
+        st.textContent = 'Error: ' + (err && err.message ? err.message : err);
+        btn.disabled = false;
+        return;
+      }
+      bImage.value = ''; bImage.dispatchEvent(new Event('change'));
+      st.style.color = '#15803d';
+      st.textContent = 'Banner saved. Refresh the shop to see it.';
+      btn.disabled = false;
+      await loadBanner();
+    });
+
+    // ---------- Edit product ----------
+    const editModal = document.getElementById('edit-modal');
+    const editForm = document.getElementById('edit-form');
+    const editStatus = document.getElementById('edit-status');
+    const eImage = document.getElementById('e-image');
+    const ePreview = document.getElementById('e-preview');
+    let editingId = null;
+
+    function openEdit(id) {
+      const p = productsById.get(String(id));
+      if (!p) return;
+      editingId = String(id);
+      document.getElementById('e-title').value = p.title || '';
+      setCategoryValue(document.getElementById('e-category'), p.category);
+      document.getElementById('e-price').value = p.price ?? '';
+      document.getElementById('e-stock').value = p.stock ?? 0;
+      document.getElementById('e-mrp').value = p.mrp ?? '';
+      document.getElementById('e-weight').value = p.weight_grams ?? '';
+      document.getElementById('e-description').value = p.description || '';
+      document.getElementById('e-active').checked = Boolean(p.is_active);
+      document.getElementById('e-top').checked = Boolean(p.is_top_selling);
+      const cur = document.getElementById('e-current-img');
+      if (p.image_url) { cur.src = p.image_url; cur.hidden = false; }
+      else { cur.removeAttribute('src'); cur.hidden = true; }
+      document.getElementById('e-no-img').hidden = Boolean(p.image_url);
+      document.getElementById('e-remove-row').hidden = !p.image_url;
+      document.getElementById('e-remove-img').checked = false;
+      eImage.value = '';
+      ePreview.hidden = true; ePreview.removeAttribute('src');
+      editStatus.textContent = '';
+      document.getElementById('e-save').disabled = false;
+      editModal.hidden = false;
+      document.getElementById('e-title').focus();
+    }
+
+    function closeEdit() {
+      if (ePreview.dataset.url) { URL.revokeObjectURL(ePreview.dataset.url); delete ePreview.dataset.url; }
+      editModal.hidden = true;
+      editingId = null;
+    }
+
+    eImage.addEventListener('change', () => {
+      const file = eImage.files && eImage.files[0];
+      if (ePreview.dataset.url) { URL.revokeObjectURL(ePreview.dataset.url); delete ePreview.dataset.url; }
+      if (!file) { ePreview.hidden = true; ePreview.removeAttribute('src'); return; }
+      const url = URL.createObjectURL(file);
+      ePreview.dataset.url = url; ePreview.src = url; ePreview.hidden = false;
+      document.getElementById('e-remove-img').checked = false;
+    });
+
+    document.getElementById('e-cancel').addEventListener('click', closeEdit);
+    editModal.addEventListener('click', (e) => { if (e.target === editModal) closeEdit(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !editModal.hidden) closeEdit(); });
+
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p = productsById.get(editingId);
+      if (!p) return;
+      const saveBtn = document.getElementById('e-save');
+      const file = eImage.files && eImage.files[0];
+      const removeOld = document.getElementById('e-remove-img').checked;
+
+      editStatus.style.color = '';
+      editStatus.textContent = file ? 'Uploading image...' : 'Saving...';
+      saveBtn.disabled = true;
+
+      let uploaded = null;
+      try {
+        if (file) uploaded = await uploadProductImage(file);
+
+        let newUrl = p.image_url || null;
+        if (uploaded) newUrl = uploaded.url;
+        else if (removeOld) newUrl = null;
+
+        editStatus.textContent = 'Saving...';
+        const { error } = await supabase.from('products').update({
+          title: document.getElementById('e-title').value.trim(),
+          category: document.getElementById('e-category').value.trim() || null,
+          price: Number(document.getElementById('e-price').value),
+          stock: Number(document.getElementById('e-stock').value),
+          mrp: document.getElementById('e-mrp').value ? Number(document.getElementById('e-mrp').value) : null,
+          weight_grams: document.getElementById('e-weight').value ? Number(document.getElementById('e-weight').value) : null,
+          is_top_selling: document.getElementById('e-top').checked,
+          description: document.getElementById('e-description').value.trim() || null,
+          is_active: document.getElementById('e-active').checked,
+          image_url: newUrl
+        }).eq('id', p.id);
+        if (error) throw error;
+
+        // Row saved: now it's safe to delete the old photo if it was replaced/removed.
+        if (p.image_url && newUrl !== p.image_url) {
+          try { await removeProductImage(p.image_url); } catch (_) {}
+        }
+      } catch (err) {
+        if (uploaded) { try { await removeProductImage(uploaded.url); } catch (_) {} }
+        editStatus.style.color = '#b91c1c';
+        let msg = err && err.message ? err.message : String(err);
+        if (/(description|mrp|is_top_selling|image_url|weight_grams)/i.test(msg) && /column/i.test(msg)) {
+          msg += ' — run the latest SQL from the instructions (adds the missing column).';
+        }
+        editStatus.textContent = 'Error: ' + msg;
+        saveBtn.disabled = false;
+        return;
+      }
+
+      closeEdit();
+      productStatus.style.color = '#15803d';
+      productStatus.textContent = 'Product updated!';
+      await loadDashboardData();
+    });
+
+    // Check for new orders every minute while the dashboard is open.
+    setInterval(async () => {
+      if (document.hidden || dashboardView.style.display !== 'block' || lastOrderCount === null) return;
+      const { count, error } = await supabase.from('orders').select('id', { count: 'exact', head: true });
+      if (!error && count != null && count > lastOrderCount) await loadDashboardData({ quiet: true });
+    }, 60000);
+
+    syncSession();
   </script>
 </body>
 </html>
