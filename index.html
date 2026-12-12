@@ -129,6 +129,11 @@
 
     [hidden] { display: none !important; }
     .band.container { margin: 2rem auto 0; }
+    #cat-products { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+    .cp-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .cp-head h2 { font-size: 1.4rem; color: var(--primary); }
+    .cp-close { background: #f3e4d7; color: var(--primary); border: none; border-radius: 99px; padding: 0.4rem 1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cp-close:hover { background: #e8cfb8; }
     .band-title { text-align: center; font-size: 1.6rem; color: var(--primary); margin-bottom: 1.1rem; }
     .carousel { position: relative; }
     .track {
@@ -219,12 +224,20 @@
   </section>
 
   <section class="band container" id="snacks-section" hidden>
-    <h2 class="band-title">Our Snacks!</h2>
+    <h2 class="band-title">Shop by Category</h2>
     <div class="carousel" data-carousel>
       <button type="button" class="car-btn prev" aria-label="Previous">&#8249;</button>
       <div class="track" id="cat-track"></div>
       <button type="button" class="car-btn next" aria-label="Next">&#8250;</button>
     </div>
+  </section>
+
+  <section class="band container" id="cat-products" hidden>
+    <div class="cp-head">
+      <h2 id="cp-title"></h2>
+      <button type="button" class="cp-close" id="cp-close">&times; Close</button>
+    </div>
+    <div class="grid" id="cat-grid"></div>
   </section>
 
   <section class="band container" id="top-section" hidden>
@@ -237,8 +250,8 @@
   </section>
 
   <main class="container" id="all-products">
-    <h2 class="section-title">Our Signature Collection</h2>
-    <div class="cat-bar" id="category-bar" role="tablist" aria-label="Product categories"></div>
+    <h2 class="section-title">All Products</h2>
+    <div class="cat-bar" id="category-bar" role="tablist" aria-label="Product categories" hidden></div>
     <div class="grid" id="product-grid"></div>
 
     <section class="checkout-box" id="checkout-section">
@@ -306,6 +319,7 @@
     let activeCategory = 'all';
 
     const grid = document.getElementById('product-grid');
+    const catGrid = document.getElementById('cat-grid');
 
     const catKey = (c) => String(c || '').trim().toLowerCase();
 
@@ -335,15 +349,25 @@
     function renderProducts() {
       if (!products.length) {
         grid.innerHTML = '<p class="grid-msg">No products available right now. Please check back soon.</p>';
-        return;
+      } else {
+        grid.innerHTML = cardsHtml(products);
       }
-      const shown = activeCategory === 'all' ? products : products.filter((p) => catKey(p.category) === activeCategory);
-      if (!shown.length) {
-        grid.innerHTML = '<p class="grid-msg">No products in this category yet.</p>';
-        return;
-      }
+      renderCategoryPanel();
+    }
 
-      grid.innerHTML = shown.map((p) => {
+    // The products of the category picked in "Shop by Category" are shown right under that row.
+    function renderCategoryPanel() {
+      const panel = document.getElementById('cat-products');
+      if (activeCategory === 'all') { panel.hidden = true; return; }
+      const list = products.filter((p) => catKey(p.category) === activeCategory);
+      if (!list.length) { panel.hidden = true; return; }
+      document.getElementById('cp-title').textContent = String(list[0].category).trim() + ' (' + list.length + ')';
+      catGrid.innerHTML = cardsHtml(list);
+      panel.hidden = false;
+    }
+
+    function cardsHtml(list) {
+      return list.map((p) => {
         const id = escapeHtml(p.id);
         const stock = Number(p.stock ?? 0);
         const out = stock <= 0;
@@ -418,7 +442,7 @@
       renderTop();
     }
 
-    grid.addEventListener('click', (e) => {
+    function onGridClick(e) {
       const step = e.target.closest('.qty-minus, .qty-plus');
       if (step) {
         const input = step.closest('.stepper').querySelector('.qty-input');
@@ -434,6 +458,12 @@
       const qtyInput = btn.closest('.card').querySelector('.qty-input');
       const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
       if (addToCart(btn.dataset.id, qty)) qtyInput.value = '1';
+    }
+    grid.addEventListener('click', onGridClick);
+    catGrid.addEventListener('click', onGridClick);
+    document.getElementById('cp-close').addEventListener('click', () => {
+      activeCategory = 'all';
+      renderCategories(); renderProducts(); renderSnacks();
     });
 
     // Shared by the product grid, the Top Selling carousel and the quick-view popup.
@@ -515,7 +545,7 @@
       if (!b) return;
       activeCategory = activeCategory === b.dataset.cat ? 'all' : b.dataset.cat;
       renderCategories(); renderProducts(); renderSnacks();
-      document.getElementById('all-products').scrollIntoView({ behavior: 'smooth' });
+      if (activeCategory !== 'all') document.getElementById('cat-products').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     function topProducts() {
