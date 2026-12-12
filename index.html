@@ -126,6 +126,73 @@
     }
     .pay-btn:hover { background: #b26827; }
     footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; margin-top: 3rem; }
+
+    [hidden] { display: none !important; }
+    .band.container { margin: 2rem auto 0; }
+    .band-title { text-align: center; font-size: 1.6rem; color: var(--primary); margin-bottom: 1.1rem; }
+    .carousel { position: relative; }
+    .track {
+      display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+      padding: 0.25rem 0.1rem 0.75rem; scrollbar-width: none;
+    }
+    .track::-webkit-scrollbar { display: none; }
+    .car-btn {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 38px; height: 38px;
+      border-radius: 50%; border: 1px solid var(--border); background: #fff; color: var(--primary);
+      font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+      display: grid; place-items: center; padding: 0 0 3px;
+    }
+    .car-btn.prev { left: -10px; }
+    .car-btn.next { right: -10px; }
+    .car-btn:disabled { opacity: .35; cursor: default; }
+    .cat-tile { flex: 0 0 auto; width: 118px; text-align: center; scroll-snap-align: start; background: none; border: none; cursor: pointer; color: var(--text); }
+    .cat-img {
+      width: 100px; height: 100px; border-radius: 22px; margin: 0 auto 0.5rem; overflow: hidden;
+      background: linear-gradient(135deg, #f1d9ae, #d9a966); display: grid; place-items: center;
+      font-size: 2.2rem; font-weight: 700; color: var(--primary); box-shadow: 0 3px 10px rgba(0,0,0,.08);
+      transition: transform .15s;
+    }
+    .cat-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cat-tile:hover .cat-img { transform: translateY(-2px); }
+    .cat-tile.active .cat-img { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .cat-name { font-size: 0.85rem; font-weight: 600; }
+    .mini {
+      flex: 0 0 190px; scroll-snap-align: start; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .mini-media { position: relative; height: 190px; background: #f6eee6; overflow: hidden; }
+    .mini-media img, .mini-media .img-ph { width: 100%; height: 100%; object-fit: cover; }
+    .mini-media img { display: block; }
+    .mini-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; display: flex; background: rgba(74,37,17,.92);
+      transform: translateY(100%); transition: transform .2s;
+    }
+    .mini:hover .mini-bar, .mini:focus-within .mini-bar { transform: none; }
+    @media (hover: none) { .mini-bar { transform: none; } }
+    .mini-bar button { flex: 1; background: none; border: none; color: #fff; padding: 0.45rem 0; cursor: pointer; font-size: 1rem; }
+    .mini-bar button:hover { background: rgba(255,255,255,.12); }
+    .mini-bar button.on { color: #ff8fa3; }
+    .mini-body { padding: 0.6rem 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
+    .mini-title { font-size: 0.88rem; font-weight: 600; line-height: 1.25; min-height: 2.2em; }
+    .mini-price { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; font-weight: 700; color: var(--primary); }
+    .mini-price s { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+    .mini-add {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 0.45rem;
+      font-weight: 600; cursor: pointer; margin-top: auto;
+    }
+    .mini-add:hover:not(:disabled) { background: #361a0c; }
+    .mini-add:disabled { background: #b9a79b; cursor: not-allowed; }
+    .qv-backdrop { position: fixed; inset: 0; background: rgba(36,22,14,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 300; }
+    .qv { background: #fff; border-radius: 14px; max-width: 760px; width: 100%; max-height: 90vh; overflow: auto; position: relative; }
+    .qv-close { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: none; background: #f3e4d7; font-size: 1.3rem; cursor: pointer; color: var(--primary); }
+    .qv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding: 1.25rem; }
+    .qv-grid img, .qv-grid .img-ph { width: 100%; height: 100%; min-height: 240px; object-fit: cover; border-radius: 10px; }
+    .qv-info h3 { font-size: 1.3rem; margin: 0.4rem 0; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--primary); color: #fff;
+      padding: 0.6rem 1.1rem; border-radius: 99px; font-size: 0.9rem; z-index: 400; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    }
+    @media (max-width: 600px) { .qv-grid { grid-template-columns: 1fr; } .car-btn.prev { left: -4px; } .car-btn.next { right: -4px; } }
   </style>
 </head>
 <body>
@@ -151,7 +218,25 @@
     <p id="hero-subtitle">Small-batch peanut, sesame, cashew, and almond brittles slow-simmered with pure palm jaggery (karupatti) and cow ghee.</p>
   </section>
 
-  <main class="container">
+  <section class="band container" id="snacks-section" hidden>
+    <h2 class="band-title">Our Snacks!</h2>
+    <div class="carousel" data-carousel>
+      <button type="button" class="car-btn prev" aria-label="Previous">&#8249;</button>
+      <div class="track" id="cat-track"></div>
+      <button type="button" class="car-btn next" aria-label="Next">&#8250;</button>
+    </div>
+  </section>
+
+  <section class="band container" id="top-section" hidden>
+    <h2 class="band-title">Top Selling Snacks!</h2>
+    <div class="carousel" data-carousel>
+      <button type="button" class="car-btn prev" aria-label="Previous">&#8249;</button>
+      <div class="track" id="top-track"></div>
+      <button type="button" class="car-btn next" aria-label="Next">&#8250;</button>
+    </div>
+  </section>
+
+  <main class="container" id="all-products">
     <h2 class="section-title">Our Signature Collection</h2>
     <div class="cat-bar" id="category-bar" role="tablist" aria-label="Product categories"></div>
     <div class="grid" id="product-grid"></div>
@@ -190,6 +275,13 @@
   <footer>
     &copy; 2026 Namma Ooru Vibe. All rights reserved.
   </footer>
+
+  <div class="qv-backdrop" id="qv" hidden>
+    <div class="qv" role="dialog" aria-modal="true" aria-label="Product quick view">
+      <button type="button" class="qv-close" id="qv-close" aria-label="Close">&times;</button>
+      <div class="qv-grid" id="qv-body"></div>
+    </div>
+  </div>
 
   <script type="module">
     import { supabase } from './client.js';
@@ -237,6 +329,7 @@
       activeCategory = b.dataset.cat;
       renderCategories();
       renderProducts();
+      renderSnacks();
     });
 
     function renderProducts() {
@@ -321,6 +414,8 @@
       products = data || [];
       renderCategories();
       renderProducts();
+      renderSnacks();
+      renderTop();
     }
 
     grid.addEventListener('click', (e) => {
@@ -336,29 +431,199 @@
       const btn = e.target.closest('.add-btn');
       if (!btn || btn.disabled) return;
 
-      const id = btn.dataset.id;
-      const product = products.find((p) => String(p.id) === id);
-      if (!product) return;
-
       const qtyInput = btn.closest('.card').querySelector('.qty-input');
       const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+      if (addToCart(btn.dataset.id, qty)) qtyInput.value = '1';
+    });
+
+    // Shared by the product grid, the Top Selling carousel and the quick-view popup.
+    function addToCart(id, qty) {
+      id = String(id);
+      const product = products.find((p) => String(p.id) === id);
+      if (!product) return false;
       const stock = Number(product.stock ?? 0);
 
       const existing = cart.find((item) => item.id === id);
       const inCart = existing ? existing.qty : 0;
       if (inCart + qty > stock) {
         alert('Sorry, only ' + stock + ' of "' + product.title + '" in stock' + (inCart ? ' (you already have ' + inCart + ' in your cart).' : '.'));
-        return;
+        return false;
       }
-
       if (existing) {
         existing.qty += qty;
       } else {
         cart.push({ id, title: product.title, price: Number(product.price || 0), qty });
       }
-      qtyInput.value = '1';
       renderCart();
+      return true;
+    }
+
+    // ---------- Snacks (category tiles) + Top Selling carousels ----------
+    let categoriesData = [];
+    let topIds = [];
+
+    function toast(msg) {
+      const t = document.createElement('div');
+      t.className = 'toast'; t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 1800);
+    }
+
+    const WL_KEY = 'nov_wishlist';
+    function wlGet() { try { return new Set(JSON.parse(localStorage.getItem(WL_KEY) || '[]')); } catch (_) { return new Set(); } }
+    function wlSave(set) { try { localStorage.setItem(WL_KEY, JSON.stringify([...set])); } catch (_) {} }
+
+    function updateArrows(root) {
+      const track = root.querySelector('.track');
+      const prev = root.querySelector('.prev');
+      const next = root.querySelector('.next');
+      prev.hidden = next.hidden = track.scrollWidth <= track.clientWidth + 2; // nothing to scroll
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    }
+    document.querySelectorAll('[data-carousel]').forEach((root) => {
+      const track = root.querySelector('.track');
+      root.querySelector('.prev').addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * 0.85, behavior: 'smooth' }));
+      root.querySelector('.next').addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.85, behavior: 'smooth' }));
+      track.addEventListener('scroll', () => updateArrows(root), { passive: true });
     });
+    window.addEventListener('resize', () => document.querySelectorAll('[data-carousel]').forEach(updateArrows));
+
+    function renderSnacks() {
+      const section = document.getElementById('snacks-section');
+      const track = document.getElementById('cat-track');
+      const used = new Map();
+      products.forEach((p) => { const k = catKey(p.category); if (k && !used.has(k)) used.set(k, String(p.category).trim()); });
+      const tiles = [];
+      categoriesData.forEach((c) => {
+        const k = catKey(c.name);
+        if (used.has(k)) { tiles.push({ key: k, name: c.name, image: c.image_url }); used.delete(k); }
+      });
+      used.forEach((name, k) => tiles.push({ key: k, name, image: null }));
+      if (!tiles.length) { section.hidden = true; return; }
+      section.hidden = false;
+      track.innerHTML = tiles.map((t) => `
+        <button type="button" class="cat-tile ${t.key === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(t.key)}" aria-label="${escapeHtml(t.name)}">
+          <div class="cat-img">${t.image ? `<img src="${escapeHtml(t.image)}" alt="" loading="lazy" />` : escapeHtml(t.name.charAt(0).toUpperCase())}</div>
+          <div class="cat-name">${escapeHtml(t.name)}</div>
+        </button>`).join('');
+      updateArrows(section);
+    }
+
+    document.getElementById('cat-track').addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-tile');
+      if (!b) return;
+      activeCategory = activeCategory === b.dataset.cat ? 'all' : b.dataset.cat;
+      renderCategories(); renderProducts(); renderSnacks();
+      document.getElementById('all-products').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function topProducts() {
+      const byId = new Map(products.map((p) => [String(p.id), p]));
+      const out = [];
+      const seen = new Set();
+      const push = (p) => { if (p && !seen.has(String(p.id))) { seen.add(String(p.id)); out.push(p); } };
+      products.filter((p) => p.is_top_selling).forEach(push);   // pinned in the admin
+      topIds.forEach((id) => push(byId.get(id)));               // best sellers by real orders
+      return out.slice(0, 10);
+    }
+
+    function renderTop() {
+      const section = document.getElementById('top-section');
+      const track = document.getElementById('top-track');
+      const list = topProducts();
+      if (!list.length) { section.hidden = true; return; }
+      section.hidden = false;
+      const wl = wlGet();
+      track.innerHTML = list.map((p) => {
+        const id = escapeHtml(p.id);
+        const stock = Number(p.stock ?? 0);
+        const out = stock <= 0;
+        const hasMrp = Number(p.mrp) > Number(p.price);
+        const media = p.image_url
+          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
+          : '<div class="img-ph">Photo coming soon</div>';
+        return `
+          <div class="mini" data-id="${id}">
+            <div class="mini-media">
+              ${media}
+              <div class="mini-bar">
+                <button type="button" class="mini-cart" aria-label="Add to cart" ${out ? 'disabled' : ''}>&#128722;</button>
+                <button type="button" class="mini-heart ${wl.has(String(p.id)) ? 'on' : ''}" aria-label="Save to favourites">${wl.has(String(p.id)) ? '&#9829;' : '&#9825;'}</button>
+                <button type="button" class="mini-eye" aria-label="Quick view">&#128065;</button>
+              </div>
+            </div>
+            <div class="mini-body">
+              <div class="mini-title">${escapeHtml(p.title)}</div>
+              <div class="mini-price">
+                ${hasMrp ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
+                <span>₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
+                ${hasMrp ? `<s>₹${Number(p.mrp).toLocaleString('en-IN')}</s>` : ''}
+              </div>
+              <button type="button" class="mini-add" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add to cart'}</button>
+            </div>
+          </div>`;
+      }).join('');
+      updateArrows(section);
+    }
+
+    document.getElementById('top-track').addEventListener('click', (e) => {
+      const card = e.target.closest('.mini');
+      if (!card) return;
+      const id = card.dataset.id;
+      if (e.target.closest('.mini-add') || e.target.closest('.mini-cart')) {
+        if (addToCart(id, 1)) toast('Added to cart');
+      } else if (e.target.closest('.mini-heart')) {
+        const wl = wlGet();
+        const btn = e.target.closest('.mini-heart');
+        if (wl.has(id)) { wl.delete(id); btn.classList.remove('on'); btn.innerHTML = '&#9825;'; toast('Removed from favourites'); }
+        else { wl.add(id); btn.classList.add('on'); btn.innerHTML = '&#9829;'; toast('Saved to favourites'); }
+        wlSave(wl);
+      } else if (e.target.closest('.mini-eye')) {
+        openQuickView(id);
+      }
+    });
+
+    const qv = document.getElementById('qv');
+    function openQuickView(id) {
+      const p = products.find((x) => String(x.id) === String(id));
+      if (!p) return;
+      const stock = Number(p.stock ?? 0);
+      const hasMrp = Number(p.mrp) > Number(p.price);
+      document.getElementById('qv-body').innerHTML = `
+        <div>${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" />` : '<div class="img-ph">Photo coming soon</div>'}</div>
+        <div class="qv-info">
+          ${p.category ? `<span class="badge">${escapeHtml(p.category)}</span>` : ''}
+          <h3>${escapeHtml(p.title)}</h3>
+          ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
+          <div class="mini-price" style="font-size:1.2rem;margin-bottom:.5rem;">
+            ${hasMrp ? `<span class="discount">-${Math.round((1 - Number(p.price) / Number(p.mrp)) * 100)}%</span>` : ''}
+            <span>₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
+            ${hasMrp ? `<s>₹${Number(p.mrp).toLocaleString('en-IN')}</s>` : ''}
+          </div>
+          <div class="stock-note ${stock > 0 && stock <= 5 ? 'low' : ''}">${stock <= 0 ? 'Currently sold out' : (stock <= 5 ? 'Only ' + stock + ' left' : 'In stock')}</div>
+          <button type="button" class="add-btn" id="qv-add" ${stock <= 0 ? 'disabled' : ''} style="width:100%;padding:.7rem;">${stock <= 0 ? 'Sold out' : 'Add to cart'}</button>
+        </div>`;
+      qv.hidden = false;
+      const add = document.getElementById('qv-add');
+      add.addEventListener('click', () => { if (addToCart(p.id, 1)) { toast('Added to cart'); qv.hidden = true; } });
+    }
+    document.getElementById('qv-close').addEventListener('click', () => { qv.hidden = true; });
+    qv.addEventListener('click', (e) => { if (e.target === qv) qv.hidden = true; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') qv.hidden = true; });
+
+    async function loadExtras() {
+      try {
+        const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true });
+        if (!error && data) categoriesData = data;
+      } catch (_) {}
+      try {
+        const { data, error } = await supabase.rpc('top_selling_products', { p_limit: 10 });
+        if (!error && Array.isArray(data)) topIds = data.map((r) => String(r.product_id));
+      } catch (_) {}
+      renderSnacks();
+      renderTop();
+    }
 
     function renderCart() {
       const cartContainer = document.getElementById('cart-items');
@@ -510,6 +775,7 @@
     });
 
     loadHero();
+    loadExtras();
     loadProducts();
   </script>
 </body>
