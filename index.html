@@ -752,7 +752,7 @@
         return;
       }
 
-      const chargeRupees = TEST_AMOUNT_RUPEES ?? totalAmount;
+      const chargeRupees = Math.round((TEST_AMOUNT_RUPEES ?? totalAmount) * 100) / 100;
       const payBtn = form.querySelector('.pay-btn');
       const idleLabel = payBtn.textContent;
       const resetBtn = () => { payBtn.disabled = false; payBtn.textContent = idleLabel; };
@@ -771,7 +771,7 @@
 
       const options = {
         key: RAZORPAY_KEY_ID,
-        amount: chargeRupees * 100, // paise
+        amount: Math.round(chargeRupees * 100), // paise, must be a whole number
         currency: 'INR',
         name: 'Namma Ooru Vibe',
         description: 'Traditional Sweets Order',
