@@ -120,6 +120,11 @@
       width: 100%; padding: 0.65rem; border: 1px solid var(--border);
       border-radius: 6px; font-size: 0.95rem;
     }
+    .bill { margin: 0 0 1.25rem auto; max-width: 360px; font-size: 0.98rem; }
+    .bill-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; }
+    .bill-total { border-top: 1px solid rgba(74,37,17,0.25); margin-top: 0.3rem; padding-top: 0.55rem; font-weight: 700; font-size: 1.15rem; }
+    .bill-note { color: var(--muted); font-size: 0.85rem; text-align: right; min-height: 1.1rem; margin: -0.8rem 0 1rem; }
+    .bill-note.err { color: #b3261e; }
     .pay-btn {
       width: 100%; background: var(--accent); color: #fff; border: none;
       padding: 0.9rem; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
@@ -260,9 +265,12 @@
       <div class="cart-summary" id="cart-items">
         <p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>
       </div>
-      <p style="font-weight: 700; font-size: 1.15rem; margin-bottom: 1.25rem; text-align: right;">
-        Total Payable: ₹<span id="checkout-total">0</span>
-      </p>
+      <div class="bill" id="bill" aria-live="polite">
+        <div class="bill-row"><span>Product Subtotal</span><span>₹<span id="bill-sub">0.00</span></span></div>
+        <div class="bill-row"><span>Delivery Charges</span><span id="bill-del">—</span></div>
+        <div class="bill-row bill-total"><span>Grand Total</span><span>₹<span id="checkout-total">0.00</span></span></div>
+      </div>
+      <p class="bill-note" id="bill-note"></p>
 
       <form id="lead-form">
         <div class="form-group">
@@ -280,7 +288,8 @@
         <div class="form-group">
           <label for="door">Delivery Address *</label>
           <input type="text" id="door" name="door" required maxlength="40" autocomplete="address-line1" placeholder="Door / Flat number (e.g. 12/3, Flat 4B)" />
-          <textarea id="address" name="address" rows="2" required aria-label="Street, city, state and PIN code" style="margin-top:0.5rem;" placeholder="Street, City, State, PIN Code"></textarea>
+          <textarea id="address" name="address" rows="2" required aria-label="Street, city, state and PIN code" style="margin-top:0.5rem;" placeholder="Street, City, State"></textarea>
+          <input type="text" id="pin" name="pin" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="postal-code" aria-label="PIN code" style="margin-top:0.5rem;" placeholder="PIN code (6 digits)" />
         </div>
         <button type="submit" class="pay-btn">Pay Now with Razorpay</button>
       </form>
@@ -679,18 +688,66 @@
       renderTop();
     }
 
+    // ---------- delivery charge (calculated by the database; the browser only shows the result) ----------
+    const inr = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const QUOTE_MSG = {
+      bad_pin: 'Please enter a valid 6-digit PIN code.',
+      overweight: 'This order is too large to deliver in one go. Please split it into smaller orders or contact us.',
+      not_configured: 'Delivery to this PIN code is not available right now. Please contact us.',
+      bad_items: 'Some items in your cart are no longer available. Please refresh the page.',
+      unavailable: 'Delivery charges could not be calculated right now. Please try again shortly.'
+    };
+    let quote = null, quoteTimer = null, quoteSeq = 0;
+
+    function paintBill(note, isErr) {
+      const sub = cart.reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0);
+      document.getElementById('bill-sub').textContent = (sub / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const ok = quote && quote.ok;
+      document.getElementById('bill-del').textContent = ok ? inr(quote.delivery_paise) : (cart.length ? 'Enter PIN code' : '—');
+      document.getElementById('checkout-total').textContent = ((ok ? quote.total_paise : sub) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const n = document.getElementById('bill-note');
+      n.textContent = note || '';
+      n.classList.toggle('err', !!isErr);
+    }
+
+    // Asks the database for subtotal + delivery + total. Returns the answer (never throws).
+    async function fetchQuote() {
+      const pin = (document.getElementById('pin').value || '').trim();
+      const items = cart.map((i) => ({ product_id: i.id, qty: i.qty }));
+      try {
+        const { data, error } = await supabase.rpc('delivery_quote', { p_items: items, p_pin: pin });
+        if (error || !data) return { ok: false, error: 'unavailable' };
+        return data;
+      } catch (_) { return { ok: false, error: 'unavailable' }; }
+    }
+
+    function scheduleQuote() {
+      clearTimeout(quoteTimer);
+      const seq = ++quoteSeq;
+      quote = null;
+      paintBill('');
+      if (!cart.length) return;
+      const pin = (document.getElementById('pin').value || '').trim();
+      if (pin.length < 6) return; // wait until a full PIN is typed
+      quoteTimer = setTimeout(async () => {
+        const q = await fetchQuote();
+        if (seq !== quoteSeq) return; // a newer change arrived
+        quote = q;
+        paintBill(q.ok ? '' : (QUOTE_MSG[q.error] || QUOTE_MSG.unavailable), !q.ok);
+      }, 350);
+    }
+
     function renderCart() {
       const cartContainer = document.getElementById('cart-items');
       const countEl = document.getElementById('cart-count');
       const headerTotalEl = document.getElementById('header-total');
-      const checkoutTotalEl = document.getElementById('checkout-total');
 
       const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
       const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
       countEl.textContent = totalQty;
       headerTotalEl.textContent = totalAmount;
-      checkoutTotalEl.textContent = totalAmount;
+      scheduleQuote(); // delivery charge follows every cart change
 
       if (cart.length === 0) {
         cartContainer.innerHTML = '<p style="color: var(--muted);">Your cart is empty. Add items above to order.</p>';
@@ -738,6 +795,10 @@
     });
 
     const form = document.getElementById('lead-form');
+    ['pin', 'address', 'door'].forEach((id) => document.getElementById(id).addEventListener('input', () => {
+      if (id === 'pin') document.getElementById('pin').value = document.getElementById('pin').value.replace(/\D/g, '').slice(0, 6);
+      scheduleQuote();
+    }));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -752,11 +813,26 @@
         return;
       }
 
-      const chargeRupees = Math.round((TEST_AMOUNT_RUPEES ?? totalAmount) * 100) / 100;
       const payBtn = form.querySelector('.pay-btn');
       const idleLabel = payBtn.textContent;
       const resetBtn = () => { payBtn.disabled = false; payBtn.textContent = idleLabel; };
       payBtn.disabled = true;
+      payBtn.textContent = 'Calculating delivery...';
+
+      // Fresh quote at the moment of paying: subtotal + delivery, both worked out by the database.
+      const finalQuote = await fetchQuote();
+      if (!finalQuote.ok) {
+        quote = null;
+        paintBill(QUOTE_MSG[finalQuote.error] || QUOTE_MSG.unavailable, true);
+        alert(QUOTE_MSG[finalQuote.error] || QUOTE_MSG.unavailable);
+        resetBtn();
+        return;
+      }
+      quote = finalQuote;
+      paintBill('');
+      // One single payment: products + delivery. paise are whole numbers.
+      const chargePaise = TEST_AMOUNT_RUPEES != null ? Math.round(TEST_AMOUNT_RUPEES * 100) : finalQuote.total_paise;
+      const chargeRupees = chargePaise / 100;
       payBtn.textContent = 'Opening payment...';
 
       const customer_name = document.getElementById('name').value.trim();
@@ -764,14 +840,15 @@
       const phone = document.getElementById('phone').value.trim();
       // Door number first, then the street details, saved together as one delivery address.
       const door = document.getElementById('door').value.trim();
-      const address = (door ? door + ', ' : '') + document.getElementById('address').value.trim();
+      const pin = document.getElementById('pin').value.trim();
+      const address = (door ? door + ', ' : '') + document.getElementById('address').value.trim() + ', ' + pin;
 
       // Snapshot of what was bought (the cart is cleared after payment).
       const orderItems = cart.map((i) => ({ product_id: i.id, title: i.title, qty: i.qty, price: i.price }));
 
       const options = {
         key: RAZORPAY_KEY_ID,
-        amount: Math.round(chargeRupees * 100), // paise, must be a whole number
+        amount: chargePaise, // paise, whole number = products + delivery
         currency: 'INR',
         name: 'Namma Ooru Vibe',
         description: 'Traditional Sweets Order',
@@ -792,7 +869,7 @@
           };
           // Preferred: one call saves the order + items and reduces stock (needs the record_order SQL).
           let { error } = await supabase.rpc('record_order', {
-            p_order: { ...orderRow, delivery_address: address },
+            p_order: { ...orderRow, delivery_address: address, delivery_pin: pin },
             p_items: orderItems
           });
           // Fallback if that SQL hasn't been run yet: save the paid order the old way so it is never lost.
